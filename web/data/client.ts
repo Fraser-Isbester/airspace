@@ -29,6 +29,7 @@ import {
 import { airportGroundIndex, groundFtFor } from '../../shared/join';
 import { suaJoinKey } from '../../shared/keys';
 import { fillTemplate } from '../../shared/layers';
+import { trafficCircleFor, trafficPieceKey } from '../../shared/traffic';
 import type { TimeWindow } from '../../shared/time';
 import { pieceActiveAtZoom } from '../../shared/zoom';
 import type {
@@ -157,6 +158,9 @@ export const createDataClient: DataClientFactory = (options: DataClientOptions =
 
   // ------------------------------------------------------------------ selection
 
+  /** The traffic piece currently on screen. */
+  let lastTrafficId: string | undefined;
+
   function select(def: LayerDef): Selection {
     const sel: Selection = { pieces: [], zoomIn: false, outsideZoom: false };
     if (!viewport) return sel;
@@ -167,7 +171,17 @@ export const createDataClient: DataClientFactory = (options: DataClientOptions =
     }
     for (const ref of def.pieces) {
       if (ref.role === 'detail' || !pieceActiveAtZoom(zoom, {}, ref)) continue;
-      if (ref.tileDeg) {
+      if (isTraffic(ref.id)) {
+        // One circle around what the camera looks at: never a grid of tiles out to the horizon.
+        const lat = viewport.centerLat ?? (viewport.south + viewport.north) / 2;
+        const lon = viewport.centerLon ?? (viewport.west + viewport.east) / 2;
+        const id = fillTemplate(ref.id, { key: trafficPieceKey(trafficCircleFor(lat, lon, zoom, viewport.widthPx, viewport.heightPx)) });
+        sel.pieces.push({ id, ref });
+        // Keep showing the previous circle until the new one has loaded, so panning does not blank the layer.
+        if (lastTrafficId && lastTrafficId !== id && pieces.get(id)?.state !== 'ready' && pieces.get(lastTrafficId)?.state === 'ready') {
+          sel.pieces.push({ id: lastTrafficId, ref });
+        }
+      } else if (ref.tileDeg) {
         const corners = selectTileCorners(viewport, ref.tileDeg, maxTiles);
         if (!corners) {
           sel.zoomIn = true;
@@ -386,6 +400,12 @@ export const createDataClient: DataClientFactory = (options: DataClientOptions =
       const r = pieces.get(p.id);
       if (!r || r.state !== 'ready' || !r.body) continue;
       (p.ref.role === 'geometry' ? geom : enrich).push({ rec: r, ref: p.ref });
+    }
+    if (def.id === 'traffic' && geom.length) {
+      // The wanted circle comes first; once it is ready the previous one is dropped and stops being polled.
+      geom.length = 1;
+      lastTrafficId = geom[0].rec.id;
+      if (l.selection.pieces[0]?.id === lastTrafficId) l.selection.pieces.length = 1;
     }
 
     let ground: Map<string, number> | null = null;

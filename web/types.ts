@@ -89,6 +89,9 @@ export interface Viewport {
   zoom: number;
   widthPx: number;
   heightPx: number;
+  /** The point the camera looks at. With pitch this is not the middle of the box, which reaches to the horizon. */
+  centerLon?: number;
+  centerLat?: number;
 }
 
 export interface SceneSettings {
@@ -147,6 +150,8 @@ export interface LayerRenderer {
   onViewChange?(view: ViewState, viewport: Viewport): void;
   /** Exaggeration, altitude filter, time or mode changed. */
   onSettingsChange?(settings: SceneSettings, previous: SceneSettings): void;
+  /** The clicked features changed (all layers' hits). Only renderers that draw something for a selection implement it. */
+  setSelection?(hits: readonly PickHit[]): void;
   /** Features under the ray, nearest first; [] when hidden. */
   pick(ray: THREE.Ray): PickHit[];
   dispose(): void;

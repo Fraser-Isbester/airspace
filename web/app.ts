@@ -123,6 +123,7 @@ export function startApp(root: HTMLElement, options: AppOptions = {}): App {
         // Rasters (basemap, charts, radar) sort before every vector layer; their manifest order is kept among themselves.
         scene.addRenderer(r, def.kind === 'raster' ? order - RASTER_ORDER_OFFSET : order);
         renderers.set(def.id, r);
+        r.setSelection?.(store.get().selection);
         const d = data.data(def.id);
         if (d.revision > 0) r.setData(d);
       } catch (e) {
@@ -160,6 +161,10 @@ export function startApp(root: HTMLElement, options: AppOptions = {}): App {
         if (a.enabled !== b.enabled || a.opacity !== b.opacity || !renderers.has(def.id)) applyLayer(def, order, a);
       }
       scheduleHash();
+    }
+    if (state.selection !== prev.selection) {
+      for (const r of renderers.values()) r.setSelection?.(state.selection);
+      scene.ctx.requestRender();
     }
     if (state.settings !== prev.settings) {
       scene.setSettings(state.settings);

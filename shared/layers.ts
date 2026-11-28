@@ -63,7 +63,7 @@ const enrich = (id: string, joinKey: PieceRef['joinKey'], extra: Partial<PieceRe
 /** Layers whose airspace tops/bottoms use AGL ground from the airport with the same ident (D12). */
 const withAirportGround = (...pieces: PieceRef[]): PieceRef[] => [...pieces, enrich('airports', 'ident')];
 
-/** Below this zoom the view spans too many 5 degree traffic tiles to poll politely. */
+/** Below this zoom one 250 nm circle (the most the feed gives per request) no longer covers the view. */
 const TRAFFIC_MIN_ZOOM = 7;
 
 const USGS_TILE = (svc: string) =>
@@ -295,7 +295,7 @@ export const GROUPS: { id: string; title: string; layers: LayerDef[] }[] = [
         kind: 'point',
         defaultOn: false,
         minZoom: TRAFFIC_MIN_ZOOM,
-        pieces: [geo('traffic/{lat}/{lon}', { tileDeg: 5, minZoom: TRAFFIC_MIN_ZOOM })],
+        pieces: [geo('traffic/{key}', { minZoom: TRAFFIC_MIN_ZOOM })],
         style: { color: '#fde047', opacity: 1 },
         source: {
           publisher: 'adsb.lol community receivers (not a government source)',

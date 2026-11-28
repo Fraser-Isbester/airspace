@@ -161,6 +161,8 @@ export function viewportOf(view: ViewState, widthPx: number, heightPx: number, f
     zoom: view.zoom,
     widthPx,
     heightPx,
+    centerLon: view.lon,
+    centerLat: view.lat,
   };
 }
 

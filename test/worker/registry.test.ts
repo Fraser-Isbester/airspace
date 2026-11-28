@@ -9,7 +9,9 @@ const withNms = { NMS_CLIENT_ID: 'a', NMS_CLIENT_SECRET: 'b' } as Env;
 
 /** A concrete id for each manifest template, with an aligned tile. */
 function concrete(id: string, tileDeg?: number): string {
-  return fillTemplate(id, { lat: tileDeg ? 30 : undefined, lon: tileDeg ? -100 : undefined, key: '6/9880' });
+  // {key} is a NOTAM id for TFR details and a view circle for traffic (shared/traffic.ts).
+  const key = id.startsWith('traffic/') ? '296/-976/250' : '6/9880';
+  return fillTemplate(id, { lat: tileDeg ? 30 : undefined, lon: tileDeg ? -100 : undefined, key });
 }
 
 describe('registry', () => {
