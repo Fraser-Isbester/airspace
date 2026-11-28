@@ -51,7 +51,11 @@ const MAX_DELAY_MS = 60_000;
 const STALE_RECHECK_MS = 30_000;
 /** Live feeds (TTL of 1-5 minutes upstream) are re-requested this often while a layer wants them. */
 const LIVE_REFRESH_MS = 3 * 60_000;
-const isLivePiece = (id: string): boolean => id === 'tfr/index' || id === 'sua/schedule' || id.startsWith('wx/') || id.startsWith('tfr/detail/');
+/** Aircraft positions: polled while the layer is on and the tile is in view. */
+const TRAFFIC_REFRESH_MS = 10_000;
+const isTraffic = (id: string): boolean => id.startsWith('traffic/');
+const liveRefreshMs = (id: string): number => (isTraffic(id) ? TRAFFIC_REFRESH_MS : LIVE_REFRESH_MS);
+const isLivePiece = (id: string): boolean => isTraffic(id) || id === 'tfr/index' || id === 'sua/schedule' || id.startsWith('wx/') || id.startsWith('tfr/detail/');
 const NOT_FOUND_RETRY_MS = 300_000;
 const NETWORK_BASE_MS = 2_000;
 
@@ -251,7 +255,7 @@ export const createDataClient: DataClientFactory = (options: DataClientOptions =
     if (r.state === 'ready') {
       if (r.timer === undefined && !r.inflight && !r.queued) {
         if (r.stale) schedule(r, STALE_RECHECK_MS);
-        else if (isLivePiece(id)) schedule(r, (r.loadedAtMs ?? now()) + LIVE_REFRESH_MS - now());
+        else if (isLivePiece(id)) schedule(r, (r.loadedAtMs ?? now()) + liveRefreshMs(id) - now());
       }
       return;
     }
@@ -297,7 +301,7 @@ export const createDataClient: DataClientFactory = (options: DataClientOptions =
         r.retryAtMs = undefined;
         for (const w of r.waiters.splice(0)) w.resolve();
         if (r.stale) schedule(r, STALE_RECHECK_MS);
-        else if (isLivePiece(r.id)) schedule(r, LIVE_REFRESH_MS);
+        else if (isLivePiece(r.id)) schedule(r, liveRefreshMs(r.id));
         touched = true;
         return;
       }

@@ -24,7 +24,7 @@ import type {
 // Symbology (pure).
 // ---------------------------------------------------------------------------------------------
 
-export const SHAPES = { disc: 0, ring: 1, triangle: 2, diamond: 3, hexagon: 4, square: 5, cross: 6 } as const;
+export const SHAPES = { disc: 0, ring: 1, triangle: 2, diamond: 3, hexagon: 4, square: 5, cross: 6, plane: 7 } as const;
 export type ShapeName = keyof typeof SHAPES;
 
 export interface Symbol {
@@ -37,6 +37,8 @@ export interface Symbol {
   labelMinZoom: number;
   /** Zoom from which the symbol itself is drawn and pickable (default: always, within the layer's own window). */
   minZoom?: number;
+  /** Degrees clockwise from north that the symbol points; absent = not rotated. */
+  rotationDeg?: number;
 }
 
 function attr(f: JoinedFeature, key: string): string | number | undefined {
@@ -80,6 +82,19 @@ export function symbolFor(layerId: string, f: JoinedFeature): Symbol {
         priority: Math.min(90, agl / 20),
         label: agl ? `${Math.round(agl)}` : '',
         labelMinZoom: 11,
+      };
+    }
+    case 'traffic': {
+      const a = p.attrs ?? {};
+      const ground = Number(a.onGround ?? 0) === 1;
+      return {
+        shape: 'plane',
+        sizePx: ground ? 9 : 15,
+        priority: ground ? 5 : 40 + Math.min(50, Number(a.altFt ?? 0) / 1000),
+        label: ident,
+        labelMinZoom: ground ? 12 : 8.5,
+        minZoom: ground ? 10 : 0,
+        ...(a.trackDeg !== undefined ? { rotationDeg: Number(a.trackDeg) } : {}),
       };
     }
     case 'pja':
@@ -196,6 +211,9 @@ export interface PointRenderer extends LayerRenderer {
   stats(): { points: number; drawCalls: number; labels: PlacedLabel[] };
 }
 
+/** Aircraft from a piece fetched longer ago than this are not drawn. */
+const TRAFFIC_MAX_AGE_MS = 120_000;
+
 /** Points fade out between these multiples of the camera's distance to the view centre. */
 const FADE_NEAR = 2.2;
 const FADE_FAR = 3.6;
@@ -205,6 +223,8 @@ const VERT = /* glsl */ `
   attribute float aSize;
   attribute float aShape;
   attribute float aMinZoom;
+  attribute float aRot;
+  uniform float uBearing;
   uniform float uZoom;
   uniform float uFocus;
   uniform vec2 uResolution;
@@ -214,6 +234,12 @@ const VERT = /* glsl */ `
   void main() {
     vUv = position.xy * 2.0;
     vShape = aShape;
+    // aRot < 0: not rotated. Otherwise turn the symbol to its track, relative to the map's bearing.
+    vec2 corner = position.xy;
+    if (aRot >= 0.0) {
+      float r = radians(aRot) - uBearing;
+      corner = vec2(corner.x * cos(r) + corner.y * sin(r), -corner.x * sin(r) + corner.y * cos(r));
+    }
     vFade = 1.0;
     if (uZoom < aMinZoom) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
     vec4 clip = projectionMatrix * modelViewMatrix * vec4(aOffset, 1.0);
@@ -222,7 +248,7 @@ const VERT = /* glsl */ `
     vFade = 1.0 - smoothstep(uFocus * ${FADE_NEAR.toFixed(2)}, uFocus * ${FADE_FAR.toFixed(2)}, clip.w);
     if (vFade <= 0.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
     float k = clamp(0.45 + (uZoom - 3.5) * 0.16, 0.45, 1.0);
-    clip.xy += position.xy * aSize * k * 2.0 / uResolution * clip.w;
+    clip.xy += corner * aSize * k * 2.0 / uResolution * clip.w;
     gl_Position = clip;
   }
 `;
@@ -244,6 +270,7 @@ const FRAG = /* glsl */ `
     else if (vShape < 3.5) { d = (abs(p.x) + abs(p.y)) * 0.7071 - 0.8; }
     else if (vShape < 4.5) { vec2 q = abs(p); d = max(q.x * 0.866 + q.y * 0.5, q.y) - 0.85; outline = true; }
     else if (vShape < 5.5) { d = sdBox(p, vec2(0.7)); }
+    else if (vShape > 6.5) { float ax = abs(p.x); d = max(0.925 * ax + 0.381 * p.y - 0.343, -(0.541 * ax + 0.841 * p.y + 0.294)); }
     else { d = min(sdBox(p, vec2(0.85, 0.15)), sdBox(p, vec2(0.15, 0.85))); }
     float a = outline ? 1.0 - smoothstep(0.0, 0.14, abs(d) - 0.14) : 1.0 - smoothstep(-0.05, 0.05, d);
     if (a <= 0.0) discard;
@@ -258,6 +285,7 @@ export const createPointRenderer: LayerRendererFactory = (def: LayerDef): PointR
     uResolution: { value: new THREE.Vector2(1, 1) },
     uZoom: { value: 0 },
     uFocus: { value: 1e12 },
+    uBearing: { value: 0 },
     uColor: { value: new THREE.Color(def.style.color) },
     uOpacity: { value: def.style.opacity },
   };
@@ -325,6 +353,7 @@ export const createPointRenderer: LayerRendererFactory = (def: LayerDef): PointR
     geo.setAttribute('aOffset', new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3));
     geo.setAttribute('aSize', new THREE.InstancedBufferAttribute(Float32Array.from(symbols, (s) => s.sizePx), 1));
     geo.setAttribute('aMinZoom', new THREE.InstancedBufferAttribute(Float32Array.from(symbols, (s) => s.minZoom ?? 0), 1));
+    geo.setAttribute('aRot', new THREE.InstancedBufferAttribute(Float32Array.from(symbols, (s) => (s.rotationDeg === undefined ? -1 : ((s.rotationDeg % 360) + 360) % 360)), 1));
     geo.setAttribute('aShape', new THREE.InstancedBufferAttribute(Float32Array.from(symbols, (s) => SHAPES[s.shape]), 1));
     geo.instanceCount = n;
     mesh = new THREE.Mesh(geo, material);
@@ -487,6 +516,11 @@ export const createPointRenderer: LayerRendererFactory = (def: LayerDef): PointR
       lastInput = data.features;
       revision = data.revision;
       features = data.features.filter((f) => f.geometry?.type === 'Point');
+      if (def.id === 'traffic') {
+        // A tile nobody refreshed (it left the view, or the feed is failing) must not show aircraft where they were.
+        const cutoff = Date.now() - TRAFFIC_MAX_AGE_MS;
+        features = features.filter((f) => !(Date.parse(f.properties.source?.fetchedAt ?? '') < cutoff));
+      }
       symbols = features.map((f) => symbolFor(def.id, f));
       lonLat = new Float64Array(features.length * 2);
       elevFt = new Float64Array(features.length);
@@ -495,7 +529,7 @@ export const createPointRenderer: LayerRendererFactory = (def: LayerDef): PointR
         lonLat[i * 2] = lon;
         lonLat[i * 2 + 1] = lat;
         // Airports sit at field elevation, obstacles and others at ground level.
-        elevFt[i] = def.id === 'airports' ? Number(f.properties.attrs?.elevFt ?? 0) : 0;
+        elevFt[i] = def.id === 'airports' ? Number(f.properties.attrs?.elevFt ?? 0) : def.id === 'traffic' ? Number(f.properties.attrs?.altFt ?? 0) : 0;
       });
       rebuild();
     },
@@ -518,6 +552,7 @@ export const createPointRenderer: LayerRendererFactory = (def: LayerDef): PointR
       uniforms.uResolution.value.copy(ctx.resolution);
       uniforms.uZoom.value = view.zoom;
       uniforms.uFocus.value = focusDistance(view);
+      uniforms.uBearing.value = (view.bearingDeg * Math.PI) / 180;
       inZoom = (def.minZoom === undefined || view.zoom >= def.minZoom) && (def.maxZoom === undefined || view.zoom < def.maxZoom);
       applyVisible();
       relayout();

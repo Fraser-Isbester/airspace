@@ -111,9 +111,11 @@ export async function servePiece(pieceId: string, _req: Request, env: Env, _ctx:
       stale = true;
     }
   }
+  // A browser must not hold a piece for longer than the feed's own refresh interval (live traffic is 10 s).
+  const maxAge = Math.max(1, Math.min(stale ? 30 : 60, Math.floor(resolved.source.checkIntervalMs(resolved.params) / 2000)));
   const headers = new Headers({
     'Content-Type': 'application/json',
-    'Cache-Control': stale ? 'public, max-age=30' : 'public, max-age=60',
+    'Cache-Control': `public, max-age=${maxAge}`,
     [HEADER_VERSION]: hit.ptr.version,
     [HEADER_FETCHED_AT]: hit.ptr.fetchedAt,
   });

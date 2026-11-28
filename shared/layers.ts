@@ -63,6 +63,9 @@ const enrich = (id: string, joinKey: PieceRef['joinKey'], extra: Partial<PieceRe
 /** Layers whose airspace tops/bottoms use AGL ground from the airport with the same ident (D12). */
 const withAirportGround = (...pieces: PieceRef[]): PieceRef[] => [...pieces, enrich('airports', 'ident')];
 
+/** Below this zoom the view spans too many 5 degree traffic tiles to poll politely. */
+const TRAFFIC_MIN_ZOOM = 7;
+
 const USGS_TILE = (svc: string) =>
   `https://basemap.nationalmap.gov/arcgis/rest/services/${svc}/MapServer/tile/{z}/{y}/{x}`;
 const FAA_TILE = (svc: string) =>
@@ -278,6 +281,28 @@ export const GROUPS: { id: string; title: string; layers: LayerDef[] }[] = [
         pieces: [geo('fixes')],
         style: { color: '#fbbf24', opacity: 0.9 },
         source: adds('Designated Points', 'DesignatedPoints'),
+        enabled: true,
+      },
+    ],
+  },
+  {
+    id: 'traffic',
+    title: 'Live traffic',
+    layers: [
+      {
+        id: 'traffic',
+        title: 'Aircraft (ADS-B)',
+        kind: 'point',
+        defaultOn: false,
+        minZoom: TRAFFIC_MIN_ZOOM,
+        pieces: [geo('traffic/{lat}/{lon}', { tileDeg: 5, minZoom: TRAFFIC_MIN_ZOOM })],
+        style: { color: '#fde047', opacity: 1 },
+        source: {
+          publisher: 'adsb.lol community receivers (not a government source)',
+          name: 'ADS-B positions',
+          url: 'https://www.adsb.lol/',
+          cadence: 'live, about 10 to 20 seconds behind',
+        },
         enabled: true,
       },
     ],

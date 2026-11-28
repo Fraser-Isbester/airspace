@@ -41,6 +41,9 @@ export interface PieceSource<P = unknown> {
   /** Parses a concrete piece id; null when this source does not serve it. Pure, no I/O. */
   match(pieceId: string): P | null;
 
+  /** False for feeds that are only worth loading while somebody watches (live traffic): the cron skips them. Default true. */
+  readonly refreshOnCron?: boolean;
+
   /** False when a required secret is missing; the piece then does not exist (404). Default true. */
   enabled?(env: Env): boolean;
 

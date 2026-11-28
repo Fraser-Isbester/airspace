@@ -8,6 +8,7 @@ import { nasrSource } from '../sources/nasr';
 import { notamSource } from '../sources/notam';
 import { suaScheduleSource } from '../sources/sua-schedule';
 import { tfrDetailSource, tfrIndexSource } from '../sources/tfr';
+import { trafficSource } from '../sources/traffic';
 import { wxSource } from '../sources/wx';
 import type { Env } from '../env';
 import type { PieceSource } from './source';
@@ -22,6 +23,7 @@ export const SOURCES: readonly PieceSource<any>[] = [
   wxSource,
   censusSource,
   notamSource,
+  trafficSource,
 ];
 
 let override: readonly PieceSource<any>[] | null = null;
@@ -61,5 +63,5 @@ export function resolvePiece(pieceId: string, env: Env): ResolvedPiece | null {
  * HostLoader to refresh what it has loaded.
  */
 export function sourceHosts(): string[] {
-  return [...new Set(activeSources().map((s) => s.host))];
+  return [...new Set(activeSources().filter((s) => s.refreshOnCron !== false).map((s) => s.host))];
 }
