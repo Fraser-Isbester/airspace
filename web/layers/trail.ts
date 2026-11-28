@@ -1,6 +1,6 @@
 /**
  * Where each aircraft has been since the traffic layer was switched on. The feed only gives current positions
- * (adsb.lol keeps its flight-history host for people using its own map), so the trail is what this page has seen.
+ * (the community networks keep their flight-history hosts for people using their own maps), so the trail is what this page has seen.
  */
 import type { JoinedFeature } from '../types';
 

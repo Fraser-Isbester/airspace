@@ -52,6 +52,10 @@ describe('traffic source', () => {
     expect(b.fetchedAt).toBe(NOW.toISOString());
   });
 
+  it('reads the list under either name', () => {
+    expect(normalizeTraffic('traffic/296/-976/250', { aircraft: RAW.ac }, NOW).features.length).toBe(2);
+  });
+
   it('throws on a body without an aircraft list', () => {
     expect(() => normalizeTraffic('traffic/296/-976/250', { msg: 'rate limited' }, NOW)).toThrow();
   });
@@ -61,7 +65,7 @@ describe('traffic source', () => {
     const fetchImpl = (async (u: RequestInfo | URL) => (urls.push(String(u)), Response.json(RAW))) as typeof fetch;
     const params = trafficSource.match('traffic/300/-980/120')!;
     const body = await trafficSource.load(params, { ...defaultContext({} as Env), fetch: fetchImpl, now: () => NOW });
-    expect(urls).toEqual([`https://${TRAFFIC_HOST}/v2/point/37.5/-122.5/120`]);
+    expect(urls).toEqual([`https://${TRAFFIC_HOST}/api/v2/lat/37.5/lon/-122.5/dist/120`]);
     expect(body.piece).toBe('traffic/300/-980/120');
   });
 

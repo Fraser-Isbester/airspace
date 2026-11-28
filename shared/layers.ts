@@ -298,9 +298,9 @@ export const GROUPS: { id: string; title: string; layers: LayerDef[] }[] = [
         pieces: [geo('traffic/{key}', { minZoom: TRAFFIC_MIN_ZOOM })],
         style: { color: '#fde047', opacity: 1 },
         source: {
-          publisher: 'adsb.lol community receivers (not a government source)',
+          publisher: 'adsb.fi community receivers (not a government source)',
           name: 'ADS-B positions',
-          url: 'https://www.adsb.lol/',
+          url: 'https://adsb.fi/',
           cadence: 'live, about 10 to 20 seconds behind',
         },
         enabled: true,

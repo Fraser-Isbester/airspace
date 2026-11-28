@@ -75,7 +75,7 @@ export function startApp(root: HTMLElement, options: AppOptions = {}): App {
   const about = slot(root, 'div', 'about');
 
   const footText = document.createElement('span');
-  footText.textContent = 'Not for navigation. Data from official US government sources, except live traffic (adsb.lol community receivers); each layer lists its own source.';
+  footText.textContent = 'Not for navigation. Data from official US government sources, except live traffic (adsb.fi community receivers); each layer lists its own source.';
   const aboutLink = document.createElement('button');
   aboutLink.type = 'button';
   aboutLink.className = 'footer-link';
