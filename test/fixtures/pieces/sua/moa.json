@@ -1,0 +1,212 @@
+{
+ "piece": "sua/moa",
+ "version": "1793274474770",
+ "fetchedAt": "2026-11-27T22:10:00.000Z",
+ "features": [
+  {
+   "type": "Feature",
+   "id": "sua/moa#26",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [-114.7508,32.85],
+      [-115.0925,32.85],
+      [-115.1814,32.95],
+      [-114.9453,33.1458],
+      [-114.9258,33.2583],
+      [-114.7508,33.05],
+      [-114.7508,32.85]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "sua/moa#26",
+    "layer": "sua-moa",
+    "ident": "ABEL EAST MOA",
+    "name": "ABEL EAST MOA",
+    "type": "MOA",
+    "lower": {
+     "ft": 5000,
+     "ref": "MSL",
+     "raw": "5000 FT MSL"
+    },
+    "upper": {
+     "ft": 13000,
+     "ref": "MSL",
+     "raw": "13000 FT MSL"
+    },
+    "times": {
+     "text": "INTERMITTENT BY NOTAM"
+    },
+    "attrs": {
+     "state": "CA",
+     "controllingAgency": "FAA, LOS ANGELES ARTCC",
+     "level": "L"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "sua/moa#154",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [-98.2973,26.3586],
+      [-98.2989,26.3575],
+      [-99.1266,27.2683],
+      [-99.1073,27.2914],
+      [-99.0904,27.316],
+      [-99.0759,27.3417],
+      [-99.0639,27.3685],
+      [-99.054,27.3979],
+      [-99.0475,27.4261],
+      [-99.0438,27.4548],
+      [-99.0428,27.4836],
+      [-98.1247,27.6822],
+      [-98.1188,27.6484],
+      [-98.114,27.6144],
+      [-98.1103,27.5803],
+      [-98.1077,27.5461],
+      [-98.1063,27.5119],
+      [-98.1059,27.4776],
+      [-98.1067,27.4434],
+      [-98.1086,27.4092],
+      [-97.7345,27.3925],
+      [-97.7416,27.3207],
+      [-97.7465,27.2849],
+      [-97.7528,27.2475],
+      [-97.7597,27.212],
+      [-97.768,27.1749],
+      [-97.7769,27.1397],
+      [-97.7872,27.103],
+      [-97.8103,27.0321],
+      [-97.8372,26.9622],
+      [-97.8679,26.8936],
+      [-97.9022,26.8265],
+      [-97.9402,26.7609],
+      [-97.9816,26.6971],
+      [-98.0264,26.6351],
+      [-98.0745,26.5752],
+      [-98.1258,26.5174],
+      [-98.1801,26.462],
+      [-98.2373,26.409],
+      [-98.2973,26.3586]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "sua/moa#154",
+    "layer": "sua-moa",
+    "ident": "KINGSVILLE 1 MOA",
+    "name": "KINGSVILLE 1 MOA",
+    "type": "MOA",
+    "lower": {
+     "ft": 8000,
+     "ref": "MSL",
+     "raw": "8000 FT MSL"
+    },
+    "upper": {
+     "ft": 18000,
+     "ref": "STD",
+     "raw": "180 FL STD"
+    },
+    "times": {
+     "text": "SUNRISE - 2400, MON - FRI; SUNRISE - SUNSET, SAT; %1000 - 2400, SUN; OTHER TIMES BY NOTAM"
+    },
+    "attrs": {
+     "state": "TX",
+     "controllingAgency": "FAA, HOUSTON ARTCC",
+     "level": "L"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "sua/moa#267",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [-101.2503,31.3919],
+      [-101.2503,30.9003],
+      [-102.0003,30.9503],
+      [-102.0003,31.4586],
+      [-101.2503,31.3919]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "sua/moa#267",
+    "layer": "sua-moa",
+    "ident": "TEXON MOA",
+    "name": "TEXON MOA",
+    "type": "MOA",
+    "lower": {
+     "ft": 6000,
+     "ref": "MSL",
+     "raw": "6000 FT MSL"
+    },
+    "upper": {
+     "ft": 18000,
+     "ref": "STD",
+     "raw": "180 FL STD"
+    },
+    "times": {
+     "text": "SUNRISE - SUNSET, MON - FRI; OTHER TIMES BY NOTAM"
+    },
+    "attrs": {
+     "state": "TX",
+     "controllingAgency": "FAA, HOUSTON ARTCC",
+     "level": "L"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "sua/moa#270",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [-109.3512,31.3333],
+      [-109.3533,31.3333],
+      [-109.3533,31.5],
+      [-109.0006,31.6472],
+      [-108.7839,31.7042],
+      [-108.5172,31.8347],
+      [-108.2006,31.8167],
+      [-108.2006,31.3333],
+      [-109.3512,31.3333]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "sua/moa#270",
+    "layer": "sua-moa",
+    "ident": "TOMBSTONE B MOA",
+    "name": "TOMBSTONE B MOA",
+    "type": "MOA",
+    "lower": {
+     "ft": 500,
+     "ref": "AGL",
+     "raw": "500 FT SFC"
+    },
+    "upper": {
+     "ft": 14500,
+     "ref": "MSL",
+     "raw": "14500 FT MSL"
+    },
+    "times": {
+     "text": "0600 - 2100, MON - FRI; O/T BY NOTAM"
+    },
+    "attrs": {
+     "state": "AZ",
+     "controllingAgency": "FAA, ALBUQUERQUE ARTCC",
+     "level": "L"
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,90 @@
+[
+ {
+  "notam_id": "6/9880",
+  "facility": "ZHU",
+  "state": "TX",
+  "type": "SECURITY",
+  "description": "Killeen, TX, Monday, November 30, 2026 through Friday, December 4, 2026 Local",
+  "mod_date": "11/27/2026 18:57:00",
+  "mod_abs_time": "202611271857",
+  "is_new": "Y",
+  "gid": "6/9880"
+ },
+ {
+  "notam_id": "6/9856",
+  "facility": "ZMA",
+  "state": "FL",
+  "type": "SPACE OPERATIONS",
+  "description": "Cape Canaveral, FL, Tuesday, December 1, 2026 Local",
+  "mod_date": "11/27/2026 00:29:00",
+  "mod_abs_time": "202611270029",
+  "is_new": "N",
+  "gid": "6/9856"
+ },
+ {
+  "notam_id": "6/9797",
+  "facility": "ZHU",
+  "state": "LA",
+  "type": "HAZARDS",
+  "description": "NEW ORLEANS, LA, Wednesday, November 25, 2026 through Monday, January 18, 2027 UTC",
+  "mod_date": "11/25/2026 21:51:00",
+  "mod_abs_time": "202611252151",
+  "is_new": "N",
+  "gid": "6/9797"
+ },
+ {
+  "notam_id": "6/9661",
+  "facility": "ZID",
+  "state": "OH",
+  "type": "VIP",
+  "description": "Cincinnati, OH, Tuesday, November 24, 2026 through Sunday, November 29, 2026 Local",
+  "mod_date": "11/24/2026 03:18:00",
+  "mod_abs_time": "202611240318",
+  "is_new": "N",
+  "gid": "6/9661"
+ },
+ {
+  "notam_id": "6/9335",
+  "facility": "ZMA",
+  "state": "FL",
+  "type": "VIP",
+  "description": "West Palm Beach, FL, Tuesday, November 24, 2026 through Sunday, November 29, 2026 Local",
+  "mod_date": "11/22/2026 17:49:00",
+  "mod_abs_time": "202611221749",
+  "is_new": "N",
+  "gid": "6/9335"
+ },
+ {
+  "notam_id": "6/3366",
+  "facility": "FDC",
+  "state": "USA",
+  "type": "SECURITY",
+  "description": "  USA, Thursday, April 16, 2026 through Sunday, April 16, 2028 UTC",
+  "mod_date": "04/16/2026 17:17:00",
+  "mod_abs_time": "202604161717",
+  "is_new": "N",
+  "gid": null
+ },
+ {
+  "notam_id": "5/3402",
+  "facility": "FDC",
+  "state": "USA",
+  "type": "SECURITY",
+  "description": "  USA, Thursday, November 6, 2025 UTC",
+  "mod_date": "11/06/2025 19:46:00",
+  "mod_abs_time": "202511061946",
+  "is_new": "N",
+  "gid": null
+ },
+ {
+  "notam_id": "1/5060",
+  "facility": "FDC",
+  "state": "USA",
+  "type": "SPECIAL",
+  "description": "  USA, Wednesday, September 29, 2021 UTC",
+  "mod_date": "01/27/2024 08:23:00",
+  "mod_abs_time": "202401270823",
+  "is_new": "N",
+  "gid": null
+ }
+]

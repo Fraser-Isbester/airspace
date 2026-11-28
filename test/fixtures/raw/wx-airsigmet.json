@@ -1,0 +1,56 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "icaoId": "KKCI",
+    "airSigmetType": "SIGMET",
+    "alphaChar": "M",
+    "hazard": "TURB",
+    "seriesId": "ROMEO 7",
+    "validTimeFrom": "2026-11-28T15:21:00.000Z",
+    "validTimeTo": "2026-11-28T19:20:00.000Z",
+    "severity": 5,
+    "altitudeHi1": null,
+    "altitudeHi2": 37000,
+    "altitudeLow1": 24000,
+    "altitudeLow2": null,
+    "movementDir": 180,
+    "movementSpd": null,
+    "rawAirSigmet": "WSUS04 KKCI 281521\nDFWR WS 281521\nSIGMET ROMEO 7 VALID UNTIL 281920\nTX LA MS AL FL AND CSTL WTRS\nFROM 50SW VUZ TO 60SE SJI TO 20N BRO TO 70SSE LRD TO 60NNW LRD TO\n50SW VUZ\nOCNL SEV TURB BTN FL240 AND FL370. DUE TO WNDSHR ASSOCD WITH\nJTST. RPTD BY ACFT. CONDS CONTG BYD 1920Z.\n...."
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -87.602,
+       33.08
+      ],
+      [
+       -87.545,
+       30.022
+      ],
+      [
+       -97.38,
+       26.253
+      ],
+      [
+       -98.912,
+       26.407
+      ],
+      [
+       -99.863,
+       28.398
+      ],
+      [
+       -87.602,
+       33.08
+      ]
+     ]
+    ]
+   }
+  }
+ ]
+}

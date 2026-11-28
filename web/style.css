@@ -1,0 +1,22 @@
+/* Shell layout only (W0). Panels style themselves in web/ui/ui.css (W10). */
+:root {
+  color-scheme: dark;
+  --bg: #070b12;
+  --panel: #0e1420;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --edge: rgba(148, 163, 184, .16);
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); }
+#app { position: fixed; inset: 0; display: grid; grid-template-columns: 324px 1fr; grid-template-rows: 1fr auto auto; }
+#scene { grid-column: 1 / 3; grid-row: 1 / 3; position: relative; min-width: 0; min-height: 0; }
+#layer-panel { grid-column: 1; grid-row: 1 / 3; z-index: 2; align-self: start; margin: 12px; max-height: calc(100% - 24px); display: flex; min-height: 0; pointer-events: none; }
+#detail-panel { position: absolute; right: 12px; top: 12px; z-index: 2; width: min(360px, calc(100vw - 24px)); max-height: 70vh; overflow: auto; }
+#time-bar { grid-column: 2; grid-row: 2; z-index: 2; align-self: end; }
+#footer { grid-column: 1 / 3; grid-row: 3; z-index: 3; display: flex; gap: 12px; align-items: center; padding: 4px 12px; font-size: 11px; color: var(--muted); background: var(--bg); border-top: 1px solid var(--edge); }
+#about { position: fixed; inset: 0; z-index: 4; pointer-events: none; }
+.slot-note { padding: 12px; color: var(--muted); font-size: 13px; }
+@media (max-width: 720px) { #app { grid-template-columns: 1fr; } #layer-panel { grid-column: 1; grid-row: 1; margin: 8px; max-height: calc(100% - 16px); } #scene { grid-column: 1; } #time-bar { grid-column: 1; } #footer { grid-column: 1; } }
+.footer-link { background: none; border: 0; padding: 0; color: #93c5fd; font: inherit; text-decoration: underline; cursor: pointer; }

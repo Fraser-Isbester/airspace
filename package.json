@@ -1,0 +1,35 @@
+{
+  "name": "airspace",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "npm run build && wrangler dev",
+    "dev:web": "vite",
+    "dev:worker": "wrangler dev",
+    "build": "vite build",
+    "typecheck": "tsc -p tsconfig.worker.json --noEmit && tsc -p tsconfig.web.json --noEmit && tsc -p tsconfig.test.json --noEmit",
+    "test": "vitest run",
+    "test:worker": "vitest run --project worker",
+    "test:web": "vitest run --project web"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "^1.10.0",
+    "@cloudflare/workers-types": "^5.20261128.1",
+    "@types/earcut": "^3.0.0",
+    "@types/geojson": "^7946.0.16",
+    "@types/node": "^26.6.11",
+    "@types/three": "^0.187.0",
+    "jsdom": "^31.0.1",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.0",
+    "vitest": "^4.1.12",
+    "wrangler": "^4.169.0"
+  },
+  "dependencies": {
+    "earcut": "^3.2.4",
+    "fast-xml-parser": "^5.12.1",
+    "fflate": "^0.8.3",
+    "three": "^0.187.0"
+  }
+}

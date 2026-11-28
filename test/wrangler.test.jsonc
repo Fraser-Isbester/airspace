@@ -1,0 +1,11 @@
+{
+  // Test-only config for the Workers pool: no assets; tests pass a stub ASSETS binding.
+  // Keep the other bindings in step with ../wrangler.jsonc.
+  "name": "airspace-test",
+  "main": "../worker/index.ts",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "r2_buckets": [{ "binding": "PIECES", "bucket_name": "airspace-pieces-test" }],
+  "durable_objects": { "bindings": [{ "name": "HOST_LOADER", "class_name": "HostLoader" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["HostLoader"] }]
+}

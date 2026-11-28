@@ -1,0 +1,230 @@
+/**
+ * Raster layer renderer: a tile plane under the vector layers (base map, charts, radar). Owner: W6.
+ *
+ * `LayerRendererFactory` for kind "raster": reads `def.raster` (urlTemplate, zoom levels, attribution),
+ * loads textures by z/x/y with `selectTiles`/`tileUrl`, opacity from `setOpacity` times `def.style.opacity`.
+ * One base layer at a time is the app's job (BASE_LAYER_IDS in shared/layers.ts), not this renderer's.
+ * FAA chart tiles are served as application/octet-stream: <img> loading ignores the type (nosniff only
+ * blocks scripts and styles), and tiles.arcgis.com answers CORS, so textures upload without a proxy.
+ */
+import * as THREE from 'three';
+import type { LayerDef } from '../../shared/contract';
+import { tileBoundsMercator } from '../scene/projection';
+import { selectTiles, tileUrl, type TileCoord } from '../scene/tiles';
+import type { LayerData, LayerRenderer, LayerRendererFactory, SceneContext, ViewState, Viewport } from '../types';
+
+/** Multiply colour per base layer (USGS publishes no dark style). */
+const BASE_TINT: Record<string, number> = {
+  'base-relief': 0x4d5b70,
+  'base-hydro': 0x5b7391,
+  'base-topo': 0x66707f,
+  'base-imagery': 0x8a93a1,
+};
+
+export type TextureLoadFn = (url: string, onLoad: (tex: THREE.Texture) => void, onError: () => void) => void;
+
+const MAX_ENTRIES = 160;
+/** How many levels up a failed tile looks for something to show in its place. */
+const FALLBACK_LEVELS = 3;
+const MAX_REQUEST_LOG = 500;
+
+const defaultLoader: TextureLoadFn = (url, onLoad, onError) => {
+  const loader = new THREE.TextureLoader();
+  loader.setCrossOrigin('anonymous');
+  loader.load(url, onLoad, undefined, () => onError());
+};
+
+interface Entry {
+  coord: TileCoord;
+  url: string;
+  mesh: THREE.Mesh;
+  state: 'loading' | 'loaded' | 'failed';
+  lastUsed: number;
+  /** Set on tiles requested only as a stand-in for a failed finer tile. */
+  fallbackDepth?: number;
+}
+
+export interface RasterRenderer extends LayerRenderer {
+  /** Test hook: urls of tiles currently in the scene, and how many have loaded. */
+  stats(): { requested: string[]; loaded: number; meshes: number };
+}
+
+export function createRasterRendererWith(def: LayerDef, loadTexture: TextureLoadFn): RasterRenderer {
+  if (!def.raster) throw new Error(`layer ${def.id} has no raster config`);
+  const raster = def.raster;
+  const object = new THREE.Group();
+  object.name = `raster:${def.id}`;
+  const entries = new Map<string, Entry>();
+  const requested: string[] = [];
+  let ctx: SceneContext | null = null;
+  let opacity = 1;
+  let tick = 0;
+  let disposed = false;
+  let visible = true;
+  const geometry = new THREE.PlaneGeometry(1, 1);
+  // The USGS basemaps are light; multiply them down so the airspace reads against a dark ground.
+  // Charts and radar keep their true colours.
+  const tint = BASE_TINT[def.id];
+
+  const applyOpacity = (m: THREE.MeshBasicMaterial) => {
+    m.opacity = opacity * def.style.opacity;
+  };
+
+  function addEntry(coord: TileCoord, fallbackDepth?: number): Entry {
+    const url = tileUrl(raster.urlTemplate, coord);
+    const material = new THREE.MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false, visible: false });
+    if (tint !== undefined) material.color.setHex(tint);
+    applyOpacity(material);
+    const mesh = new THREE.Mesh(geometry, material);
+    const b = tileBoundsMercator(coord.z, coord.x, coord.y);
+    const f = ctx!.frame;
+    mesh.position.set((b.minX + b.maxX) / 2 - f.originX, (b.minY + b.maxY) / 2 - f.originY, 0);
+    mesh.scale.set(b.maxX - b.minX, b.maxY - b.minY, 1);
+    mesh.renderOrder = coord.z; // coarser levels underneath, finer on top while tiles stream in
+    mesh.matrixAutoUpdate = true;
+    object.add(mesh);
+    const entry: Entry = { coord, url, mesh, state: 'loading', lastUsed: tick, ...(fallbackDepth !== undefined ? { fallbackDepth } : {}) };
+    entries.set(key(coord), entry);
+    requested.push(url);
+    if (requested.length > MAX_REQUEST_LOG) requested.shift();
+    loadTexture(
+      url,
+      (tex) => {
+        if (disposed || entries.get(key(coord)) !== entry) {
+          tex.dispose();
+          return;
+        }
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.generateMipmaps = false;
+        tex.minFilter = THREE.LinearFilter;
+        material.map = tex;
+        material.visible = true;
+        material.needsUpdate = true;
+        entry.state = 'loaded';
+        // New tiles may let stale ones go.
+        prune(currentKeys);
+        ctx?.requestRender();
+      },
+      () => {
+        if (disposed) return;
+        entry.state = 'failed';
+        // Some services have levels with holes (USGS shaded relief answers 404 for many z9 tiles): show the parent instead.
+        const depth = (entry.fallbackDepth ?? 0) + 1;
+        const parent = { z: coord.z - 1, x: coord.x >> 1, y: coord.y >> 1 };
+        if (depth <= FALLBACK_LEVELS && parent.z >= raster.minZoom && !entries.has(key(parent))) addEntry(parent, depth);
+        prune(currentKeys);
+        ctx?.requestRender();
+      },
+    );
+    return entry;
+  }
+
+  function removeEntry(k: string): void {
+    const e = entries.get(k);
+    if (!e) return;
+    entries.delete(k);
+    object.remove(e.mesh);
+    const m = e.mesh.material as THREE.MeshBasicMaterial;
+    m.map?.dispose();
+    m.dispose();
+  }
+
+  let currentKeys = new Set<string>();
+  const key = (c: TileCoord) => `${c.z}/${c.x}/${c.y}`;
+
+  /**
+   * Keys of unwanted tiles that must stay: for each wanted tile that has not loaded, its ancestors up to the first
+   * loaded one. Without them a failed or slow tile would leave a hole as soon as its coarser parent was pruned.
+   */
+  function standIns(wanted: Set<string>): Set<string> {
+    const keep = new Set<string>();
+    for (const k of wanted) {
+      const e = entries.get(k);
+      if (e?.state === 'loaded') continue;
+      let { z, x, y } = e?.coord ?? parseKey(k);
+      while (z > raster.minZoom) {
+        z--;
+        x >>= 1;
+        y >>= 1;
+        const a = entries.get(key({ z, x, y }));
+        if (!a) continue;
+        keep.add(key({ z, x, y }));
+        if (a.state === 'loaded') break;
+      }
+    }
+    return keep;
+  }
+
+  const parseKey = (k: string): TileCoord => {
+    const [z, x, y] = k.split('/').map(Number);
+    return { z: z!, x: x!, y: y! };
+  };
+
+  /** Drop tiles that are no longer wanted once every wanted tile is in (or failed), and cap the cache. */
+  function prune(wanted: Set<string>): void {
+    const settled = [...wanted].every((k) => entries.get(k)?.state !== 'loading');
+    const keep = standIns(wanted);
+    for (const [k, e] of [...entries]) {
+      if (!wanted.has(k) && !keep.has(k) && (settled || e.state === 'failed')) removeEntry(k);
+    }
+    if (entries.size > MAX_ENTRIES) {
+      const stale = [...entries].filter(([k]) => !wanted.has(k) && !keep.has(k)).sort((a, b) => a[1].lastUsed - b[1].lastUsed);
+      for (const [k] of stale) {
+        if (entries.size <= MAX_ENTRIES) break;
+        removeEntry(k);
+      }
+    }
+  }
+
+  function update(view: ViewState, viewport: Viewport): void {
+    // A layer the user turned off neither fetches nor uploads tiles; turning it on again re-runs this.
+    if (!ctx || disposed || !visible) return;
+    tick++;
+    const tiles = selectTiles(view, viewport, raster);
+    currentKeys = new Set(tiles.map(key));
+    for (const t of tiles) {
+      const k = key(t);
+      const e = entries.get(k);
+      if (e) e.lastUsed = tick;
+      else addEntry(t);
+    }
+    prune(currentKeys);
+    ctx.requestRender();
+  }
+
+  return {
+    layerId: def.id,
+    object,
+    attach(c) {
+      ctx = c;
+      update(c.view(), c.viewport());
+    },
+    // Rasters carry no vector data.
+    setData(_data: LayerData) {},
+    setVisible(v) {
+      visible = v;
+      object.visible = v;
+      if (v && ctx) update(ctx.view(), ctx.viewport());
+      ctx?.requestRender();
+    },
+    setOpacity(o) {
+      opacity = o;
+      for (const e of entries.values()) applyOpacity(e.mesh.material as THREE.MeshBasicMaterial);
+      ctx?.requestRender();
+    },
+    onViewChange: update,
+    pick: () => [],
+    dispose() {
+      disposed = true;
+      for (const k of [...entries.keys()]) removeEntry(k);
+      geometry.dispose();
+    },
+    stats: () => ({
+      requested: [...requested],
+      loaded: [...entries.values()].filter((e) => e.state === 'loaded').length,
+      meshes: object.children.length,
+    }),
+  };
+}
+
+export const createRasterRenderer: LayerRendererFactory = (def) => createRasterRendererWith(def, defaultLoader);

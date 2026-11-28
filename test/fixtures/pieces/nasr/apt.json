@@ -1,0 +1,174 @@
+{
+ "piece": "nasr/apt",
+ "version": "2026-11-26",
+ "fetchedAt": "2026-11-27T22:10:00.000Z",
+ "features": [
+  {
+   "type": "Feature",
+   "id": "nasr/apt#0J0",
+   "geometry": null,
+   "properties": {
+    "id": "nasr/apt#0J0",
+    "layer": "airports",
+    "ident": "0J0",
+    "name": "ABBEVILLE MUNI",
+    "type": "A",
+    "attrs": {
+     "city": "ABBEVILLE",
+     "state": "AL",
+     "elevFt": 468.3,
+     "use": "PU",
+     "ownership": "PU",
+     "towerType": "NON-ATCT",
+     "towered": 0,
+     "status": "O",
+     "artcc": "ZJX"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "nasr/apt#BJC",
+   "geometry": null,
+   "properties": {
+    "id": "nasr/apt#BJC",
+    "layer": "airports",
+    "ident": "BJC",
+    "name": "ROCKY MOUNTAIN METRO",
+    "type": "A",
+    "attrs": {
+     "icao": "KBJC",
+     "city": "DENVER",
+     "state": "CO",
+     "elevFt": 5673.4,
+     "use": "PU",
+     "ownership": "PU",
+     "towerType": "ATCT",
+     "towered": 1,
+     "status": "O",
+     "artcc": "ZDV"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "nasr/apt#APA",
+   "geometry": null,
+   "properties": {
+    "id": "nasr/apt#APA",
+    "layer": "airports",
+    "ident": "APA",
+    "name": "CENTENNIAL",
+    "type": "A",
+    "attrs": {
+     "icao": "KAPA",
+     "city": "DENVER",
+     "state": "CO",
+     "elevFt": 5884.9,
+     "use": "PU",
+     "ownership": "PU",
+     "towerType": "ATCT",
+     "towered": 1,
+     "status": "O",
+     "artcc": "ZDV"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "nasr/apt#DEN",
+   "geometry": null,
+   "properties": {
+    "id": "nasr/apt#DEN",
+    "layer": "airports",
+    "ident": "DEN",
+    "name": "DENVER INTL",
+    "type": "A",
+    "attrs": {
+     "icao": "KDEN",
+     "city": "DENVER",
+     "state": "CO",
+     "elevFt": 5433.8,
+     "use": "PU",
+     "ownership": "PU",
+     "towerType": "ATCT",
+     "towered": 1,
+     "status": "O",
+     "artcc": "ZDV"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "nasr/apt#SEA",
+   "geometry": null,
+   "properties": {
+    "id": "nasr/apt#SEA",
+    "layer": "airports",
+    "ident": "SEA",
+    "name": "SEATTLE-TACOMA INTL",
+    "type": "A",
+    "attrs": {
+     "icao": "KSEA",
+     "city": "SEATTLE",
+     "state": "WA",
+     "elevFt": 432.3,
+     "use": "PU",
+     "ownership": "PU",
+     "towerType": "ATCT",
+     "towered": 1,
+     "status": "O",
+     "artcc": "ZSE"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "nasr/apt#ADK",
+   "geometry": null,
+   "properties": {
+    "id": "nasr/apt#ADK",
+    "layer": "airports",
+    "ident": "ADK",
+    "name": "ADAK",
+    "type": "A",
+    "attrs": {
+     "icao": "PADK",
+     "city": "ADAK ISLAND",
+     "state": "AK",
+     "elevFt": 19.5,
+     "use": "PU",
+     "ownership": "PU",
+     "towerType": "NON-ATCT",
+     "towered": 0,
+     "status": "O",
+     "artcc": "ZAP"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "nasr/apt#HNL",
+   "geometry": null,
+   "properties": {
+    "id": "nasr/apt#HNL",
+    "layer": "airports",
+    "ident": "HNL",
+    "name": "DANIEL K INOUYE INTL",
+    "type": "A",
+    "attrs": {
+     "icao": "PHNL",
+     "city": "HONOLULU",
+     "state": "HI",
+     "elevFt": 13.5,
+     "use": "PU",
+     "ownership": "PU",
+     "towerType": "ATCT-A/C",
+     "towered": 1,
+     "status": "O",
+     "artcc": "ZHN"
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,25 @@
+{
+  "_note": "Hand-written from the documented NMS-API shape, not a captured response (no credentials were available).",
+  "status": "Success",
+  "data": {
+    "totalPages": 1,
+    "geojson": [
+      {
+        "type": "Feature",
+        "properties": { "coreNOTAMData": { "notam": { "id": "NMS-1", "number": "11/045", "location": "DEN", "classification": "DOM", "effectiveStart": "2026-11-28T12:00:00.000Z", "effectiveEnd": "2026-11-29T12:00:00.000Z", "minimumFL": "000", "maximumFL": "050", "text": "!DEN 11/045 DEN AIRSPACE UAS ACTIVITY WI 2NM RADIUS 394400N1045000W SFC-5000FT" } } },
+        "geometry": { "type": "GeometryCollection", "geometries": [{ "type": "Point", "coordinates": [-104.84, 39.74] }] }
+      },
+      {
+        "type": "Feature",
+        "properties": { "coreNOTAMData": { "notam": { "id": "NMS-2", "number": "11/046", "location": "ZDV", "effectiveStart": "2611281200", "effectiveEnd": "PERM", "minimumFL": "180", "maximumFL": "999", "text": "Q) KZDV/QRTCA/IV/NBO/W/180/999/3930N10500W010" } } },
+        "geometry": null
+      },
+      {
+        "type": "Feature",
+        "properties": { "coreNOTAMData": { "notam": { "id": "NMS-3", "number": "11/047", "location": "ABQ", "text": "elsewhere" } } },
+        "geometry": { "type": "Point", "coordinates": [-106.6, 35.0] }
+      },
+      { "type": "Feature", "properties": { "weird": true }, "geometry": null }
+    ]
+  }
+}

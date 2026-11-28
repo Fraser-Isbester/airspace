@@ -1,0 +1,167 @@
+{
+ "name": "Class_Airspace",
+ "editingInfo": {
+  "lastEditDate": 1793274474770,
+  "schemaLastEditDate": 1793274474770,
+  "dataLastEditDate": 1793274474770
+ },
+ "maxRecordCount": 2000,
+ "fields": [
+  {
+   "name": "OBJECTID",
+   "type": "esriFieldTypeOID"
+  },
+  {
+   "name": "GLOBAL_ID",
+   "type": "esriFieldTypeString"
+  },
+  {
+   "name": "IDENT",
+   "type": "esriFieldTypeString"
+  },
+  {
+   "name": "ICAO_ID",
+   "type": "esriFieldTypeString"
+  },
+  {
+   "name": "NAME",
+   "type": "esriFieldTypeString"
+  },
+  {
+   "name": "UPPER_DESC",
+   "type": "esriFieldTypeString"
+  },
+  {
+   "name": "UPPER_VAL",
+   "type": "esriFieldTypeDouble"
+  },
+  {
+   "name": "UPPER_UOM",
+   "type": "esriFieldTypeString"
+  },
+  {
+   "name": "UPPER_CODE",
+   "type": "esriFieldTypeString"
+  },
+  {
+   "name": "LOWER_DESC",
+   "type": "esriFieldTypeString"
+  },
+  {
+   "name": "LOWER_VAL",
+   "type": "esriFieldTypeDouble"
+  },
+  {
+   "name": "LOWER_UOM",
+   "type": "esriFieldTypeString"
+  },
+  {
+   "name": "LOWER_CODE",
+   "type": "esriFieldTypeString"
+  },
+  {
+   "name": "TYPE_CODE",
+   "type": "esriFieldTypeString"
+  },
+  {
+   "name": "LOCAL_TYPE",
+   "type": "esriFieldTypeString"
+  },
+  {
+   "name": "CLASS",
+   "type": "esriFieldTypeString"
+  },
+  {
+   "name": "MIL_CODE",
+   "type": "esriFieldTypeString"
+  },
+  {
+   "name": "COMM_NAME",
+   "type": "esriFieldTypeString"
+  },
+  {
+   "name": "LEVEL_",
+   "type": "esriFieldTypeString"
+  },
+  {
+   "name": "SECTOR",
+   "type": "esriFieldTypeString"
+  },
+  {
+   "name": "ONSHORE",
+   "type": "esriFieldTypeString"
+  },
+  {
+   "name": "EXCLUSION",
+   "type": "esriFieldTypeString"
+  },
+  {
+   "name": "WKHR_CODE",
+   "type": "esriFieldTypeString"
+  },
+  {
+   "name": "WKHR_RMK",
+   "type": "esriFieldTypeString"
+  },
+  {
+   "name": "DST",
+   "type": "esriFieldTypeString"
+  },
+  {
+   "name": "GMTOFFSET",
+   "type": "esriFieldTypeString"
+  },
+  {
+   "name": "CONT_AGENT",
+   "type": "esriFieldTypeString"
+  },
+  {
+   "name": "CITY",
+   "type": "esriFieldTypeString"
+  },
+  {
+   "name": "STATE",
+   "type": "esriFieldTypeString"
+  },
+  {
+   "name": "COUNTRY",
+   "type": "esriFieldTypeString"
+  },
+  {
+   "name": "ADHP_ID",
+   "type": "esriFieldTypeString"
+  },
+  {
+   "name": "US_HIGH",
+   "type": "esriFieldTypeSmallInteger"
+  },
+  {
+   "name": "AK_HIGH",
+   "type": "esriFieldTypeSmallInteger"
+  },
+  {
+   "name": "AK_LOW",
+   "type": "esriFieldTypeSmallInteger"
+  },
+  {
+   "name": "US_LOW",
+   "type": "esriFieldTypeSmallInteger"
+  },
+  {
+   "name": "US_AREA",
+   "type": "esriFieldTypeSmallInteger"
+  },
+  {
+   "name": "PACIFIC",
+   "type": "esriFieldTypeSmallInteger"
+  },
+  {
+   "name": "Shape__Area",
+   "type": "esriFieldTypeDouble"
+  },
+  {
+   "name": "Shape__Length",
+   "type": "esriFieldTypeDouble"
+  }
+ ]
+}

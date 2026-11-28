@@ -1,0 +1,136 @@
+{
+ "piece": "class/e5-700",
+ "version": "1793274474770",
+ "fetchedAt": "2026-11-27T22:10:00.000Z",
+ "features": [
+  {
+   "type": "Feature",
+   "id": "class/e5-700#3232",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [-122.351,48.867],
+      [-122.351,48.667],
+      [-122.085,48.667],
+      [-121.801,47.5],
+      [-121.801,47.166],
+      [-122.251,46.8],
+      [-123.285,46.7],
+      [-123.285,47.166],
+      [-123.06,47.666],
+      [-123.251,48.283],
+      [-123.115,48.423],
+      [-123.219,48.549],
+      [-123.268,48.694],
+      [-123.009,48.767],
+      [-123.009,48.831],
+      [-123.322,49],
+      [-122.251,49],
+      [-122.251,48.867],
+      [-122.351,48.867]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "class/e5-700#3232",
+    "layer": "class-e5-700",
+    "name": "SEATTLE CLASS E5",
+    "type": "CLASS_E5",
+    "lower": {
+     "ft": 700,
+     "ref": "AGL",
+     "raw": "700 FT SFC"
+    },
+    "upper": {
+     "ft": null,
+     "ref": "UNL",
+     "raw": "-9998"
+    },
+    "attrs": {
+     "city": "SEATTLE",
+     "state": "WA",
+     "workHours": "H24"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "class/e5-700#3084",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [-97.321,28.285],
+      [-97.329,28.287],
+      [-97.332,28.291],
+      [-97.331,28.298],
+      [-97.327,28.301],
+      [-97.319,28.301],
+      [-97.314,28.296],
+      [-97.315,28.289],
+      [-97.321,28.285]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "class/e5-700#3084",
+    "layer": "class-e5-700",
+    "name": "REFUGIO CLASS E5",
+    "type": "CLASS_E5",
+    "lower": {
+     "ft": 700,
+     "ref": "AGL",
+     "raw": "700 FT SFC"
+    },
+    "upper": {
+     "ft": null,
+     "ref": "UNL",
+     "raw": "-9998"
+    },
+    "attrs": {
+     "city": "REFUGIO",
+     "state": "TX",
+     "workHours": "H24"
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "class/e5-700#3204",
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [-119.958,34.395],
+      [-119.995,34.395],
+      [-119.996,34.455],
+      [-119.96,34.455],
+      [-119.958,34.395]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "class/e5-700#3204",
+    "layer": "class-e5-700",
+    "name": "SANTA BARBARA CLASS E5",
+    "type": "CLASS_E5",
+    "lower": {
+     "ft": 700,
+     "ref": "AGL",
+     "raw": "700 FT SFC"
+    },
+    "upper": {
+     "ft": null,
+     "ref": "UNL",
+     "raw": "-9998"
+    },
+    "attrs": {
+     "city": "SANTA BARBARA",
+     "state": "CA",
+     "workHours": "H24"
+    }
+   }
+  }
+ ]
+}

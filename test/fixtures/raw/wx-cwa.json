@@ -1,0 +1,51 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "cwsu": "ZHU",
+    "name": "Houston",
+    "seriesId": "104",
+    "validTimeFrom": "2026-11-28T16:32:00.000Z",
+    "validTimeTo": "2026-11-28T18:30:00.000Z",
+    "hazard": "TURB",
+    "qualifier": "OCNL MOD ISOL SEV",
+    "cwaText": "FAUS21 KZHU 281632\nZHU1 CWA 281632 \nZHU CWA 104 VALID UNTIL 281830\nFROM 80SE LEV-150SE HRV-80E BRO-105SE PSX-115SSW LCH-80SE LEV\nAREA OCNL MOD ISOL SEV TURB FL200-400. ADDN INFO TO AIRMET TANGO.\n\n=",
+    "base": 20000,
+    "top": 40000
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -89.032,
+       28.235
+      ],
+      [
+       -88,
+       28.07
+      ],
+      [
+       -95.9,
+       25.912
+      ],
+      [
+       -94.917,
+       27.518
+      ],
+      [
+       -93.924,
+       28.364
+      ],
+      [
+       -89.032,
+       28.235
+      ]
+     ]
+    ]
+   }
+  }
+ ]
+}

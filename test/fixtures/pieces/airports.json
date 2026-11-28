@@ -1,0 +1,151 @@
+{
+ "piece": "airports",
+ "version": "1793274474770",
+ "fetchedAt": "2026-11-27T22:10:00.000Z",
+ "features": [
+  {
+   "type": "Feature",
+   "id": "airports#1",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [-176.6425,51.88358]
+   },
+   "properties": {
+    "id": "airports#1",
+    "layer": "airports",
+    "ident": "ADK",
+    "name": "Adak",
+    "type": "AD",
+    "attrs": {
+     "icao": "PADK",
+     "city": "ADAK ISLAND",
+     "state": "AK",
+     "elevFt": 19.5,
+     "privateUse": 0,
+     "status": "OPERATIONAL",
+     "iap": 1
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "airports#2391",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [-105.1172,39.90881]
+   },
+   "properties": {
+    "id": "airports#2391",
+    "layer": "airports",
+    "ident": "BJC",
+    "name": "Rocky Mountain Metro",
+    "type": "AD",
+    "attrs": {
+     "icao": "KBJC",
+     "city": "DENVER",
+     "state": "CO",
+     "elevFt": 5673.400000000001,
+     "privateUse": 0,
+     "status": "OPERATIONAL",
+     "iap": 1
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "airports#2392",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [-104.8493,39.57013]
+   },
+   "properties": {
+    "id": "airports#2392",
+    "layer": "airports",
+    "ident": "APA",
+    "name": "Centennial",
+    "type": "AD",
+    "attrs": {
+     "icao": "KAPA",
+     "city": "DENVER",
+     "state": "CO",
+     "elevFt": 5884.900000000001,
+     "privateUse": 0,
+     "status": "OPERATIONAL",
+     "iap": 1
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "airports#2393",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [-104.67318,39.86167]
+   },
+   "properties": {
+    "id": "airports#2393",
+    "layer": "airports",
+    "ident": "DEN",
+    "name": "Denver Intl",
+    "type": "AD",
+    "attrs": {
+     "icao": "KDEN",
+     "city": "DENVER",
+     "state": "CO",
+     "elevFt": 5433.8,
+     "privateUse": 0,
+     "status": "OPERATIONAL",
+     "iap": 1
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "airports#3874",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [-157.92026,21.31783]
+   },
+   "properties": {
+    "id": "airports#3874",
+    "layer": "airports",
+    "ident": "HNL",
+    "name": "Daniel K Inouye Intl",
+    "type": "AD",
+    "attrs": {
+     "icao": "PHNL",
+     "city": "HONOLULU",
+     "state": "HI",
+     "elevFt": 13.5,
+     "privateUse": 0,
+     "status": "OPERATIONAL",
+     "iap": 1
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "airports#14905",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [-122.31179,47.44989]
+   },
+   "properties": {
+    "id": "airports#14905",
+    "layer": "airports",
+    "ident": "SEA",
+    "name": "Seattle-Tacoma Intl",
+    "type": "AD",
+    "attrs": {
+     "icao": "KSEA",
+     "city": "SEATTLE",
+     "state": "WA",
+     "elevFt": 432.3,
+     "privateUse": 0,
+     "status": "OPERATIONAL",
+     "iap": 1
+    }
+   }
+  }
+ ]
+}
