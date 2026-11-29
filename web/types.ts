@@ -10,6 +10,7 @@
  *   W10 ui/*                        implements the Ui mount functions
  *   W11 app.ts, main.ts             wires them
  */
+import type { Terrain } from './scene/terrain';
 import type * as THREE from 'three';
 import type { Feature as GeoJSONFeature } from 'geojson';
 import type { FeatureGeometry, LayerDef, LayerKind, Manifest, Props } from '../shared/contract';
@@ -102,7 +103,12 @@ export interface SceneSettings {
   /** Epoch ms the time bar points at (now .. now + 24 h). */
   timeMs: number;
   mode: '2d' | '3d';
+  /** Drape the base map over ground elevation (3D only). Off by default. */
+  terrain?: boolean;
 }
+
+/** Terrain is drawn only in 3D. */
+export const terrainActive = (s: SceneSettings): boolean => !!s.terrain && s.mode === '3d';
 
 export const DEFAULT_ALTITUDE_FILTER = { minFt: 0, maxFt: 60000 } as const;
 
@@ -116,6 +122,8 @@ export interface SceneContext {
   settings(): SceneSettings;
   view(): ViewState;
   viewport(): Viewport;
+  /** Ground elevation for the optional terrain. Absent in tests that fake the context. */
+  readonly terrain?: Terrain;
   /** Ask for a redraw after the renderer changed something outside an event the scene already knows about. */
   requestRender(): void;
 }
@@ -287,6 +295,6 @@ export interface UiDeps {
   store: AppStore;
   data: DataClient;
   /** Only what the UI needs: picking and camera moves. */
-  scene: Pick<SceneController, 'onPick' | 'setView'>;
+  scene: Pick<SceneController, 'onPick' | 'setView'> & Partial<Pick<SceneController, 'onViewChange'>>;
 }
 export type UiMount = (root: HTMLElement, deps: UiDeps) => Unsubscribe;

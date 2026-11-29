@@ -34,6 +34,8 @@ export const mountAbout: UiMount = (root, { store, data }) => {
       h('ul', {}, ...NOT_SHOWN.map((t) => h('li', {}, t))),
       h('h3', {}, 'Hosting'),
       h('p', {}, 'FAA charts and the FAA aeronautical layers are FAA data hosted on Esri ArcGIS Online. The default basemap avoids USGS Topo, which credits Natural Earth among its inputs.'),
+      h('h3', {}, 'Terrain'),
+      h('p', {}, 'The optional terrain takes ground heights from the open Terrain Tiles data set hosted on AWS, not from a government server. Its United States heights are derived from the USGS 3D Elevation Program. The USGS elevation service itself answers too slowly to drape a map.'),
       h('h3', {}, 'Sources'));
     if (!manifest) body.append(h('p', {}, 'Layer list not loaded yet.'));
     else {

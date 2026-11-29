@@ -9,7 +9,8 @@
 import { createTrailStore, hexOf } from './trail';
 import * as THREE from 'three';
 import type { LayerDef } from '../../shared/contract';
-import { altitudeToZ, fromWorld, toWorld } from '../../shared/mercator';
+import { altitudeToZ, fromWorld, FT_TO_M, toWorld } from '../../shared/mercator';
+import { terrainActive } from '../types';
 import type {
   JoinedFeature,
   LayerData,
@@ -453,7 +454,11 @@ export const createPointRenderer: LayerRendererFactory = (def: LayerDef): PointR
   };
 
   function zFor(i: number): number {
-    return elevFt[i] ? altitudeToZ(elevFt[i], lonLat[i * 2 + 1], exaggeration) : 0;
+    if (elevFt[i]) return altitudeToZ(elevFt[i], lonLat[i * 2 + 1], exaggeration);
+    // No elevation of its own (a fix, an aircraft on the ground): with terrain on it sits on the surface.
+    if (!ctx?.terrain || !terrainActive(ctx.settings())) return 0;
+    const m = ctx.terrain.heightAt(lonLat[i * 2], lonLat[i * 2 + 1]);
+    return m ? altitudeToZ(m / FT_TO_M, lonLat[i * 2 + 1], exaggeration) : 0;
   }
 
   function writeOffsets() {
@@ -708,7 +713,7 @@ export const createPointRenderer: LayerRendererFactory = (def: LayerDef): PointR
       drawTrail();
     },
     onSettingsChange(s: SceneSettings, prev: SceneSettings) {
-      if (s.exaggeration !== prev.exaggeration) {
+      if (s.exaggeration !== prev.exaggeration || terrainActive(s) !== terrainActive(prev)) {
         exaggeration = s.exaggeration;
         writeOffsets();
         drawTrail();

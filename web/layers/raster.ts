@@ -6,12 +6,19 @@
  * One base layer at a time is the app's job (BASE_LAYER_IDS in shared/layers.ts), not this renderer's.
  * FAA chart tiles are served as application/octet-stream: <img> loading ignores the type (nosniff only
  * blocks scripts and styles), and tiles.arcgis.com answers CORS, so textures upload without a proxy.
+ *
+ * With terrain on (3D only) every tile is draped over the scene's elevation store instead of lying flat. The full
+ * base maps (relief, imagery, topo) then draw opaque and own the depth buffer, so the ground hides what is behind
+ * or beneath it; overlays (water, charts, radar) test against that depth without writing it. All layers build a
+ * tile's surface from the same heights, so an overlay lies exactly on the base tile under it.
  */
 import * as THREE from 'three';
 import type { LayerDef } from '../../shared/contract';
 import { tileBoundsMercator } from '../scene/projection';
 import { selectTiles, tileUrl, type TileCoord } from '../scene/tiles';
-import type { LayerData, LayerRenderer, LayerRendererFactory, SceneContext, ViewState, Viewport } from '../types';
+import { terrainTileArrays } from '../scene/terrain';
+import { BASE_LAYER_IDS } from '../../shared/layers';
+import { terrainActive, type LayerData, type LayerRenderer, type LayerRendererFactory, type SceneContext, type ViewState, type Viewport } from '../types';
 
 /** Multiply colour per base layer (USGS publishes no dark style). */
 const BASE_TINT: Record<string, number> = {
@@ -42,7 +49,11 @@ interface Entry {
   lastUsed: number;
   /** Set on tiles requested only as a stand-in for a failed finer tile. */
   fallbackDepth?: number;
+  /** Elevation level the mesh is draped from; FLAT when it uses the shared flat plane. */
+  elevLevel: number;
 }
+
+const FLAT = -2;
 
 export interface RasterRenderer extends LayerRenderer {
   /** Test hook: urls of tiles currently in the scene, and how many have loaded. */
@@ -65,16 +76,67 @@ export function createRasterRendererWith(def: LayerDef, loadTexture: TextureLoad
   // The USGS basemaps are light; multiply them down so the airspace reads against a dark ground.
   // Charts and radar keep their true colours.
   const tint = BASE_TINT[def.id];
+  /** Full-coverage base maps own the depth buffer when draped. */
+  const opaqueBase = (BASE_LAYER_IDS as readonly string[]).includes(def.id);
+  let draped = false;
+  let offTerrain: (() => void) | null = null;
 
   const applyOpacity = (m: THREE.MeshBasicMaterial) => {
-    m.opacity = opacity * def.style.opacity;
+    const o = opacity * def.style.opacity;
+    const solid = draped && opaqueBase;
+    // A see-through surface that hides itself would blend unevenly where slopes overlap, so a draped base map is
+    // drawn solid and darkened by its opacity instead: the same look over the near-black background.
+    m.color.setHex(tint ?? 0xffffff).multiplyScalar(solid ? o : 1);
+    m.opacity = solid ? 1 : o;
+    if (m.transparent === solid || m.depthTest !== draped || m.depthWrite !== solid) {
+      m.transparent = !solid;
+      m.depthTest = draped;
+      m.depthWrite = solid;
+      m.needsUpdate = true;
+    }
   };
+
+  /** Puts the tile on the terrain (or back on the flat plane), rebuilding its surface when better elevation has arrived. */
+  function drape(e: Entry): void {
+    const terrain = ctx?.terrain;
+    const level = draped && terrain ? terrain.levelFor(e.coord.z, e.coord.x, e.coord.y) : FLAT;
+    const want = level < 0 ? FLAT : level;
+    if (want !== e.elevLevel) {
+      if (e.mesh.geometry !== geometry) e.mesh.geometry.dispose();
+      const grid = want === FLAT ? null : terrain!.grid(e.coord.z, e.coord.x, e.coord.y);
+      if (grid) {
+        const arrays = terrainTileArrays(e.coord.z, e.coord.y, grid.heights);
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.BufferAttribute(arrays.position, 3));
+        g.setAttribute('uv', new THREE.BufferAttribute(arrays.uv, 2));
+        g.setIndex(new THREE.BufferAttribute(arrays.index, 1));
+        e.mesh.geometry = g;
+        e.elevLevel = grid.level;
+      } else {
+        e.mesh.geometry = geometry;
+        e.elevLevel = FLAT;
+      }
+    }
+    e.mesh.scale.z = draped ? ctx!.settings().exaggeration : 1;
+    const m = e.mesh.material as THREE.MeshBasicMaterial;
+    // While a finer tile streams in over its coarser stand-in, the finer one wins.
+    m.polygonOffset = draped && opaqueBase;
+    m.polygonOffsetFactor = 1;
+    m.polygonOffsetUnits = 24 - e.coord.z;
+    m.side = draped ? THREE.DoubleSide : THREE.FrontSide;
+    applyOpacity(m);
+  }
+
+  function drapeAll(): void {
+    if (!ctx || disposed) return;
+    draped = !!ctx.terrain && terrainActive(ctx.settings());
+    for (const e of entries.values()) drape(e);
+    ctx.requestRender();
+  }
 
   function addEntry(coord: TileCoord, fallbackDepth?: number): Entry {
     const url = tileUrl(raster.urlTemplate, coord);
     const material = new THREE.MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false, visible: false });
-    if (tint !== undefined) material.color.setHex(tint);
-    applyOpacity(material);
     const mesh = new THREE.Mesh(geometry, material);
     const b = tileBoundsMercator(coord.z, coord.x, coord.y);
     const f = ctx!.frame;
@@ -82,8 +144,11 @@ export function createRasterRendererWith(def: LayerDef, loadTexture: TextureLoad
     mesh.scale.set(b.maxX - b.minX, b.maxY - b.minY, 1);
     mesh.renderOrder = coord.z; // coarser levels underneath, finer on top while tiles stream in
     mesh.matrixAutoUpdate = true;
+    // A draped tile's bounds depend on its heights; tiles are chosen by the view anyway.
+    mesh.frustumCulled = false;
     object.add(mesh);
-    const entry: Entry = { coord, url, mesh, state: 'loading', lastUsed: tick, ...(fallbackDepth !== undefined ? { fallbackDepth } : {}) };
+    const entry: Entry = { coord, url, mesh, state: 'loading', lastUsed: tick, elevLevel: FLAT, ...(fallbackDepth !== undefined ? { fallbackDepth } : {}) };
+    drape(entry);
     entries.set(key(coord), entry);
     requested.push(url);
     if (requested.length > MAX_REQUEST_LOG) requested.shift();
@@ -124,6 +189,7 @@ export function createRasterRendererWith(def: LayerDef, loadTexture: TextureLoad
     if (!e) return;
     entries.delete(k);
     object.remove(e.mesh);
+    if (e.mesh.geometry !== geometry) e.mesh.geometry.dispose();
     const m = e.mesh.material as THREE.MeshBasicMaterial;
     m.map?.dispose();
     m.dispose();
@@ -197,6 +263,8 @@ export function createRasterRendererWith(def: LayerDef, loadTexture: TextureLoad
     object,
     attach(c) {
       ctx = c;
+      draped = !!c.terrain && terrainActive(c.settings());
+      offTerrain = c.terrain?.onChange(() => draped && drapeAll()) ?? null;
       update(c.view(), c.viewport());
     },
     // Rasters carry no vector data.
@@ -213,9 +281,13 @@ export function createRasterRendererWith(def: LayerDef, loadTexture: TextureLoad
       ctx?.requestRender();
     },
     onViewChange: update,
+    onSettingsChange(s, prev) {
+      if (terrainActive(s) !== terrainActive(prev) || s.exaggeration !== prev.exaggeration) drapeAll();
+    },
     pick: () => [],
     dispose() {
       disposed = true;
+      offTerrain?.();
       for (const k of [...entries.keys()]) removeEntry(k);
       geometry.dispose();
     },

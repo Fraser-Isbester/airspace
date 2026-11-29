@@ -32,6 +32,9 @@ export const mountTimeBar: UiMount = (root, { store }) => {
   const altOut = h('output', { class: 'tb-out' });
   const b2 = h('button', { type: 'button', class: 'tb-btn', 'data-mode': '2d' }, '2D');
   const b3 = h('button', { type: 'button', class: 'tb-btn', 'data-mode': '3d' }, '3D');
+  const terrainBtn = h('button', { type: 'button', class: 'tb-btn', 'data-terrain': '', title: 'Raise the base map to ground elevation (3D only)' }, 'Terrain');
+  // On a phone the sliders are folded away until asked for, so the bar is one row and the map keeps the screen.
+  const moreBtn = h('button', { type: 'button', class: 'tb-btn tb-toggle', 'aria-expanded': 'false' }, 'Sliders');
   const aboutBtn = h('button', { type: 'button', class: 'tb-btn', 'data-about': '' }, 'About the data');
 
   const bar = h('div', { class: 'tb', role: 'group', 'aria-label': 'Time and view controls' },
@@ -39,7 +42,8 @@ export const mountTimeBar: UiMount = (root, { store }) => {
     h('div', { class: 'tb-row' },
       field('Exaggeration', exag, exagOut),
       h('div', { class: 'tb-field' }, h('span', { class: 'tb-label' }, 'Altitude'), altMin, altMax, altOut),
-      h('div', { class: 'tb-modes', role: 'group', 'aria-label': 'View mode' }, b2, b3),
+      h('div', { class: 'tb-modes', role: 'group', 'aria-label': 'View mode' }, b2, b3, terrainBtn),
+      moreBtn,
       aboutBtn));
   root.append(bar);
 
@@ -55,6 +59,8 @@ export const mountTimeBar: UiMount = (root, { store }) => {
     altMax.value = String(s.altitudeFilter.maxFt);
     altOut.textContent = `${s.altitudeFilter.minFt.toLocaleString('en-US')} to ${s.altitudeFilter.maxFt.toLocaleString('en-US')} ft MSL`;
     for (const b of [b2, b3]) b.setAttribute('aria-pressed', String(b.dataset.mode === s.mode));
+    terrainBtn.setAttribute('aria-pressed', String(!!s.terrain && s.mode === '3d'));
+    terrainBtn.disabled = s.mode !== '3d';
   }
 
   time.addEventListener('input', () => store.setSettings({ timeMs: baseMs + Number(time.value) * 60000 }));
@@ -73,6 +79,8 @@ export const mountTimeBar: UiMount = (root, { store }) => {
   });
   b2.addEventListener('click', () => store.setSettings({ mode: '2d' }));
   b3.addEventListener('click', () => store.setSettings({ mode: '3d' }));
+  terrainBtn.addEventListener('click', () => store.setSettings({ terrain: !settings().terrain }));
+  moreBtn.addEventListener('click', () => moreBtn.setAttribute('aria-expanded', String(bar.classList.toggle('tb-open'))));
   aboutBtn.addEventListener('click', () => store.set({ aboutOpen: true }));
 
   // "Now" stays now: while the slider sits at 0, the clock follows real time, so active-now filtering does not freeze at page load.

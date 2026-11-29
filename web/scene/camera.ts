@@ -1,8 +1,8 @@
 /**
  * Scene core: renderer, camera, controls, picking dispatch, URL hash. Owner: W6.
  *
- * Implements `SceneFactory` (web/types.ts): map-style controls (drag pan, wheel zoom to cursor,
- * right-drag tilt and rotate, pinch), 2D/3D switch, a render loop that draws only when something
+ * Implements `SceneFactory` (web/types.ts): map-style controls (drag pan, wheel zoom to cursor, right-drag tilt and
+ * rotate; on touch: pinch to zoom, twist to turn, two fingers up or down to tilt, double tap to zoom in), 2D/3D switch, a render loop that draws only when something
  * changed (`requestRender`), `SceneContext` for renderers, and click picking: cast a ray, call every
  * renderer's `pick`, merge hits nearest first, call the `onPick` callbacks. Degrades to a no-op
  * renderer (state, callbacks and picking still work) when WebGL is unavailable (jsdom).
@@ -10,7 +10,8 @@
  * The camera math is pure (`cameraPose`, `groundAt`, `viewportOf`, ...) so it is tested without a GL context.
  */
 import * as THREE from 'three';
-import { createFrame, fromWorld, toWorld, WORLD_HALF_M, type WorldFrame } from './projection';
+import { altitudeToZ, createFrame, fromWorld, FT_TO_M, toWorld, WORLD_HALF_M, type WorldFrame } from './projection';
+import { createTerrain } from './terrain';
 import type {
   LayerRenderer,
   PickCallback,
@@ -22,6 +23,7 @@ import type {
   ViewState,
   Viewport,
 } from '../types';
+import { terrainActive } from '../types';
 
 export const FOV_DEG = 45;
 export const MIN_ZOOM = 2;
@@ -82,8 +84,8 @@ export interface CameraPose {
 
 const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 
-/** Camera for a view, in the world frame. The look-at point is the ground (z = 0) under the screen centre. */
-export function cameraPose(view: ViewState, heightPx: number, frame: WorldFrame): CameraPose {
+/** Camera for a view, in the world frame. The look-at point is the ground under the screen centre: z = `groundZ`, 0 without terrain. */
+export function cameraPose(view: ViewState, heightPx: number, frame: WorldFrame, groundZ = 0): CameraPose {
   const [tx, ty] = toWorld(frame, view.lon, view.lat);
   const d = cameraDistance(view.zoom, heightPx);
   const b = view.bearingDeg * RAD;
@@ -92,8 +94,8 @@ export function cameraPose(view: ViewState, heightPx: number, frame: WorldFrame)
   const right: V3 = [Math.cos(b), -Math.sin(b), 0];
   const up = cross(right, forward);
   return {
-    position: [tx - forward[0] * d, ty - forward[1] * d, -forward[2] * d],
-    target: [tx, ty, 0],
+    position: [tx - forward[0] * d, ty - forward[1] * d, groundZ - forward[2] * d],
+    target: [tx, ty, groundZ],
     forward,
     right,
     up,
@@ -116,16 +118,17 @@ export function rayDirection(pose: CameraPose, px: number, py: number, widthPx: 
 export function groundAt(pose: CameraPose, px: number, py: number, widthPx: number, heightPx: number): [number, number] | null {
   const dir = rayDirection(pose, px, py, widthPx, heightPx);
   if (dir[2] >= -1e-6) return null;
-  const t = -pose.position[2] / dir[2];
+  const t = (pose.target[2] - pose.position[2]) / dir[2];
   return [pose.position[0] + dir[0] * t, pose.position[1] + dir[1] * t];
 }
 
 /**
  * Lon/lat bounding box of what the canvas shows. Rays above the horizon, or hitting ground farther
- * than 12 camera distances, are cut at that range so a steep pitch still gives a finite box.
+ * than 12 camera distances, are cut at that range so a steep pitch still gives a finite box. The camera looks at
+ * height `groundZ`; the box is where its sight lines meet the plane z = `planeZ`.
  */
-export function viewportOf(view: ViewState, widthPx: number, heightPx: number, frame: WorldFrame): Viewport {
-  const pose = cameraPose(view, heightPx, frame);
+export function viewportOf(view: ViewState, widthPx: number, heightPx: number, frame: WorldFrame, groundZ = 0, planeZ = groundZ): Viewport {
+  const pose = cameraPose(view, heightPx, frame, groundZ);
   const maxRange = pose.distance * 12;
   const lons: number[] = [];
   const lats: number[] = [];
@@ -140,7 +143,7 @@ export function viewportOf(view: ViewState, widthPx: number, heightPx: number, f
     const dir = rayDirection(pose, px, py, widthPx, heightPx);
     let x: number;
     let y: number;
-    const t = dir[2] < -1e-6 ? -pose.position[2] / dir[2] : Infinity;
+    const t = dir[2] < -1e-6 ? (planeZ - pose.position[2]) / dir[2] : Infinity;
     if (t <= maxRange) {
       x = pose.position[0] + dir[0] * t;
       y = pose.position[1] + dir[1] * t;
@@ -167,8 +170,8 @@ export function viewportOf(view: ViewState, widthPx: number, heightPx: number, f
 }
 
 /** Pan so the ground point grabbed at `from` (screen px) ends up under `to`; `view` is the view at drag start. */
-export function panView(view: ViewState, frame: WorldFrame, w: number, h: number, from: [number, number], to: [number, number]): ViewState {
-  const pose = cameraPose(view, h, frame);
+export function panView(view: ViewState, frame: WorldFrame, w: number, h: number, from: [number, number], to: [number, number], groundZ = 0): ViewState {
+  const pose = cameraPose(view, h, frame, groundZ);
   const g0 = groundAt(pose, from[0], from[1], w, h);
   const g1 = groundAt(pose, to[0], to[1], w, h);
   if (!g0 || !g1) return view;
@@ -176,11 +179,34 @@ export function panView(view: ViewState, frame: WorldFrame, w: number, h: number
 }
 
 /** Change zoom keeping the ground under screen point `at` fixed (zoom to cursor). */
-export function zoomAt(view: ViewState, frame: WorldFrame, w: number, h: number, at: [number, number], zoom: number): ViewState {
+export function zoomAt(view: ViewState, frame: WorldFrame, w: number, h: number, at: [number, number], zoom: number, groundZ = 0): ViewState {
   const z = clamp(zoom, MIN_ZOOM, MAX_ZOOM);
-  const g0 = groundAt(cameraPose(view, h, frame), at[0], at[1], w, h);
+  const g0 = groundAt(cameraPose(view, h, frame, groundZ), at[0], at[1], w, h);
   const next = { ...view, zoom: z };
-  const g1 = groundAt(cameraPose(next, h, frame), at[0], at[1], w, h);
+  const g1 = groundAt(cameraPose(next, h, frame, groundZ), at[0], at[1], w, h);
+  if (!g0 || !g1) return next;
+  return moveCentre(next, frame, g0[0] - g1[0], g0[1] - g1[1]);
+}
+
+/**
+ * Two-finger gesture: zoom and turn about the fingers' midpoint, and move with it, so the ground that was under
+ * the midpoint at the start (`mid0`) stays under it now (`mid`). `view` is the view when the second finger landed.
+ * Turning the fingers clockwise turns the map clockwise, which lowers the bearing.
+ */
+export function twoFingerView(
+  view: ViewState,
+  frame: WorldFrame,
+  w: number,
+  h: number,
+  mid0: [number, number],
+  mid: [number, number],
+  zoomDelta: number,
+  turnDeg: number,
+  groundZ = 0,
+): ViewState {
+  const next = { ...view, zoom: clamp(view.zoom + zoomDelta, MIN_ZOOM, MAX_ZOOM), bearingDeg: view.bearingDeg - turnDeg };
+  const g0 = groundAt(cameraPose(view, h, frame, groundZ), mid0[0], mid0[1], w, h);
+  const g1 = groundAt(cameraPose(next, h, frame, groundZ), mid[0], mid[1], w, h);
   if (!g0 || !g1) return next;
   return moveCentre(next, frame, g0[0] - g1[0], g0[1] - g1[1]);
 }
@@ -200,13 +226,13 @@ export interface HashState {
   view: Partial<ViewState>;
   /** Enabled layer ids; undefined means "use manifest defaults". */
   layers?: string[];
-  settings?: Partial<Pick<SceneSettings, 'exaggeration' | 'mode'>>;
+  settings?: Partial<Pick<SceneSettings, 'exaggeration' | 'mode' | 'terrain'>>;
 }
 
 const round = (n: number, dp: number): string => String(Number(n.toFixed(dp)));
 
 /**
- * `#v=<lon>,<lat>,<zoom>,<bearing>,<pitch>&l=<id,id>&e=<exaggeration>&m=<2d|3d>`.
+ * `#v=<lon>,<lat>,<zoom>,<bearing>,<pitch>&l=<id,id>&e=<exaggeration>&m=<2d|3d>&t=1` (`t=1`: terrain on).
  * Absent keys mean "not set"; `l=` (empty) means no layers.
  */
 export function encodeHash(state: HashState): string {
@@ -218,6 +244,7 @@ export function encodeHash(state: HashState): string {
   if (state.layers) parts.push(`l=${state.layers.map(encodeURIComponent).join(',')}`);
   if (state.settings?.exaggeration !== undefined) parts.push(`e=${round(state.settings.exaggeration, 1)}`);
   if (state.settings?.mode) parts.push(`m=${state.settings.mode}`);
+  if (state.settings?.terrain) parts.push('t=1');
   return parts.length ? `#${parts.join('&')}` : '';
 }
 
@@ -244,6 +271,8 @@ export function decodeHash(hash: string): HashState {
       if (val !== '' && Number.isFinite(e)) out.settings = { ...out.settings, exaggeration: clamp(e, 1, 50) };
     } else if (key === 'm' && (val === '2d' || val === '3d')) {
       out.settings = { ...out.settings, mode: val };
+    } else if (key === 't') {
+      out.settings = { ...out.settings, terrain: val === '1' };
     }
   }
   return out;
@@ -279,6 +308,10 @@ export const createSceneController: SceneFactory = (container, options): SceneCo
   let dirty = true;
   let frameHandle = 0;
   let animation: { raf: number } | null = null;
+  const terrain = createTerrain();
+  /** World z of the ground under the view centre: the camera looks at it, so it never ends up inside a mountain. */
+  let groundZ = 0;
+  let groundRaf = 0;
 
   const canvasHost = document.createElement('div');
   canvasHost.style.cssText = 'position:absolute;inset:0;overflow:hidden;touch-action:none;';
@@ -299,7 +332,14 @@ export const createSceneController: SceneFactory = (container, options): SceneCo
   }
 
   const size = () => ({ w: Math.max(1, resolution.x), h: Math.max(1, resolution.y) });
-  const currentViewport = () => viewportOf(view, size().w, size().h, frame);
+  const currentViewport = (): Viewport => {
+    const { w, h } = size();
+    const high = viewportOf(view, w, h, frame, groundZ);
+    if (groundZ <= 0) return high;
+    // Over raised ground the view also takes in lower land that sight lines reach past the centre's height: cover down to sea level.
+    const low = viewportOf(view, w, h, frame, groundZ, 0);
+    return { ...high, west: Math.min(high.west, low.west), east: Math.max(high.east, low.east), south: Math.min(high.south, low.south), north: Math.max(high.north, low.north) };
+  };
 
   const ctx: SceneContext = {
     frame,
@@ -308,6 +348,7 @@ export const createSceneController: SceneFactory = (container, options): SceneCo
     settings: () => settings,
     view: () => view,
     viewport: currentViewport,
+    terrain,
     requestRender,
   };
 
@@ -319,7 +360,7 @@ export const createSceneController: SceneFactory = (container, options): SceneCo
 
   function syncCamera(): void {
     const { w, h } = size();
-    const pose = cameraPose(view, h, frame);
+    const pose = cameraPose(view, h, frame, groundZ);
     camera.aspect = w / h;
     camera.near = pose.near;
     camera.far = pose.far;
@@ -344,6 +385,30 @@ export const createSceneController: SceneFactory = (container, options): SceneCo
     gl.render(scene, camera);
   }
 
+  const groundTarget = (): number =>
+    terrainActive(settings) ? altitudeToZ(terrain.heightAt(view.lon, view.lat) / FT_TO_M, view.lat, settings.exaggeration) : 0;
+
+  /** Eases the camera's ground height toward the terrain under the centre, so panning over a ridge does not jerk the view. */
+  function chaseGround(): void {
+    if (disposed || groundRaf) return;
+    const target = groundTarget();
+    if (Math.abs(target - groundZ) < 1) return;
+    if (typeof requestAnimationFrame !== 'function' || !gl) {
+      groundZ = target;
+      return;
+    }
+    groundRaf = requestAnimationFrame(() => {
+      groundRaf = 0;
+      const to = groundTarget();
+      const d = to - groundZ;
+      groundZ = Math.abs(d) < Math.max(1, cameraPose(view, size().h, frame).distance * 0.002) ? to : groundZ + d * 0.25;
+      syncCamera();
+      requestRender();
+      chaseGround();
+    });
+  }
+  const offTerrain = terrain.onChange(chaseGround);
+
   function applyView(next: ViewState): void {
     const v = clampView(next, settings.mode);
     if (v.lon === view.lon && v.lat === view.lat && v.zoom === view.zoom && v.bearingDeg === view.bearingDeg && v.pitchDeg === view.pitchDeg) return;
@@ -351,6 +416,7 @@ export const createSceneController: SceneFactory = (container, options): SceneCo
     syncCamera();
     notifyView();
     requestRender();
+    chaseGround();
   }
 
   function resize(): void {
@@ -380,9 +446,21 @@ export const createSceneController: SceneFactory = (container, options): SceneCo
     return [e.clientX - r.left, e.clientY - r.top];
   };
   type Drag = { mode: 'pan' | 'rotate'; start: [number, number]; startView: ViewState; moved: number };
+  /** Two fingers down. `kind` is decided once the fingers have moved enough to tell a tilt from a pinch or a turn. */
+  type Touch2 = { startView: ViewState; a: [number, number]; b: [number, number]; kind: 'undecided' | 'tilt' | 'zoom'; turnFrom: number | null };
   const pointers = new Map<number, [number, number]>();
   let drag: Drag | null = null;
-  let pinch: { dist: number; zoom: number; mid: [number, number] } | null = null;
+  let touch2: Touch2 | null = null;
+  let lastTap: { t: number; at: [number, number] } | null = null;
+  let tapTimer: ReturnType<typeof setTimeout> | undefined;
+  const TILT_START_PX = 10;
+  const TURN_START_DEG = 7;
+  const DOUBLE_TAP_MS = 320;
+
+  const mid = (a: [number, number], b: [number, number]): [number, number] => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  const span = (a: [number, number], b: [number, number]): number => Math.hypot(a[0] - b[0], a[1] - b[1]) || 1;
+  const angle = (a: [number, number], b: [number, number]): number => Math.atan2(b[1] - a[1], b[0] - a[0]) / RAD;
+  const turn = (from: number, to: number): number => ((((to - from + 180) % 360) + 360) % 360) - 180;
 
   const onPointerDown = (e: PointerEvent) => {
     cancelAnimation();
@@ -393,29 +471,59 @@ export const createSceneController: SceneFactory = (container, options): SceneCo
       /* synthetic events have no active pointer */
     }
     if (pointers.size === 2) {
-      const [a, b] = [...pointers.values()];
-      pinch = { dist: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, zoom: view.zoom, mid: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] };
+      const [a, b] = [...pointers.values()] as [[number, number], [number, number]];
+      touch2 = { startView: view, a, b, kind: 'undecided', turnFrom: null };
       drag = null;
       return;
     }
+    if (pointers.size > 2) return;
     const rotate = e.button === 2 || e.button === 1 || e.ctrlKey || e.shiftKey;
     drag = { mode: rotate ? 'rotate' : 'pan', start: local(e), startView: view, moved: 0 };
   };
+
+  function moveTwo(g: Touch2, a: [number, number], b: [number, number]): void {
+    const { w, h } = size();
+    const dyA = a[1] - g.a[1];
+    const dyB = b[1] - g.b[1];
+    const stretch = Math.abs(span(a, b) - span(g.a, g.b));
+    if (g.kind === 'undecided') {
+      // Tilt: both fingers travel the same way up or down, side by side, without spreading. The two fingers report
+      // one at a time, so a tilt that is still forming (one finger ahead of the other) is given a little room first.
+      const moveA = span(a, g.a);
+      const moveB = span(b, g.b);
+      const vertical = (dy: number, move: number) => move < 3 || Math.abs(dy) > move * 0.83;
+      const sideBySide = Math.abs(g.a[1] - g.b[1]) < Math.abs(g.a[0] - g.b[0]) * 1.2 + 24;
+      const tiltish = settings.mode === '3d' && sideBySide && dyA * dyB >= 0 && vertical(dyA, moveA) && vertical(dyB, moveB) && stretch < 14;
+      if (tiltish && Math.min(Math.abs(dyA), Math.abs(dyB)) > TILT_START_PX) g.kind = 'tilt';
+      else if (tiltish && Math.max(moveA, moveB) < 30) return;
+      else if (stretch > 8 || Math.abs(turn(angle(g.a, g.b), angle(a, b))) > 4 || span(mid(a, b), mid(g.a, g.b)) > 12) g.kind = 'zoom';
+      else return;
+    }
+    if (g.kind === 'tilt') {
+      applyView({ ...g.startView, pitchDeg: g.startView.pitchDeg - ((dyA + dyB) / 2) * 0.35 });
+      return;
+    }
+    // A pinch always wobbles a few degrees: the map turns only after a deliberate twist, and from where the twist began.
+    const twist = turn(angle(g.a, g.b), angle(a, b));
+    if (g.turnFrom === null && Math.abs(twist) > TURN_START_DEG) g.turnFrom = Math.sign(twist) * TURN_START_DEG;
+    const turnDeg = g.turnFrom === null ? 0 : twist - g.turnFrom;
+    applyView(twoFingerView(g.startView, frame, w, h, mid(g.a, g.b), mid(a, b), Math.log2(span(a, b) / span(g.a, g.b)), turnDeg, groundZ));
+  }
+
   const onPointerMove = (e: PointerEvent) => {
     if (!pointers.has(e.pointerId)) return;
     const p = local(e);
     pointers.set(e.pointerId, p);
     const { w, h } = size();
-    if (pinch && pointers.size >= 2) {
-      const [a, b] = [...pointers.values()];
-      const dist = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1;
-      applyView(zoomAt(view, frame, w, h, pinch.mid, pinch.zoom + Math.log2(dist / pinch.dist)));
+    if (touch2 && pointers.size === 2) {
+      const [a, b] = [...pointers.values()] as [[number, number], [number, number]];
+      moveTwo(touch2, a, b);
       return;
     }
     if (!drag) return;
     drag.moved = Math.max(drag.moved, Math.hypot(p[0] - drag.start[0], p[1] - drag.start[1]));
     if (drag.mode === 'pan') {
-      applyView(panView(drag.startView, frame, w, h, drag.start, p));
+      applyView(panView(drag.startView, frame, w, h, drag.start, p, groundZ));
     } else {
       applyView({
         ...drag.startView,
@@ -425,18 +533,39 @@ export const createSceneController: SceneFactory = (container, options): SceneCo
     }
   };
   const onPointerUp = (e: PointerEvent) => {
-    const wasClick = drag !== null && drag.moved < 4 && pointers.size === 1 && e.type === 'pointerup' && drag.mode === 'pan';
+    const wasClick = drag !== null && drag.moved < 6 && pointers.size === 1 && e.type === 'pointerup' && drag.mode === 'pan';
     pointers.delete(e.pointerId);
-    if (pointers.size < 2) pinch = null;
+    if (touch2) {
+      touch2 = null;
+      // One finger is still down: it carries on as a pan from where it is, and its release is not a tap.
+      const rest = [...pointers.values()][0];
+      drag = pointers.size === 1 && rest ? { mode: 'pan', start: rest, startView: view, moved: Infinity } : null;
+      return;
+    }
     drag = null;
-    if (wasClick) pickAt(e.clientX, e.clientY);
+    if (!wasClick) return;
+    const at = local(e);
+    const t = performance.now();
+    if (lastTap && t - lastTap.t < DOUBLE_TAP_MS && span(at, lastTap.at) < 30) {
+      // Double tap or double click: zoom in on that spot.
+      lastTap = null;
+      clearTimeout(tapTimer);
+      const { w, h } = size();
+      animateTo(zoomAt(view, frame, w, h, at, view.zoom + 1, groundZ), 250);
+      return;
+    }
+    lastTap = { t, at };
+    const { clientX, clientY } = e;
+    // A finger's tap waits a moment for a second one, so a double tap zooms without first opening what is under it.
+    if (e.pointerType === 'touch') tapTimer = setTimeout(() => !disposed && pickAt(clientX, clientY), DOUBLE_TAP_MS);
+    else pickAt(clientX, clientY);
   };
   const onWheel = (e: WheelEvent) => {
     e.preventDefault();
     cancelAnimation();
     const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1;
     const { w, h } = size();
-    applyView(zoomAt(view, frame, w, h, local(e), view.zoom - e.deltaY * unit * 0.002));
+    applyView(zoomAt(view, frame, w, h, local(e), view.zoom - e.deltaY * unit * 0.002, groundZ));
   };
   const onContextMenu = (e: Event) => e.preventDefault();
   canvasHost.addEventListener('pointerdown', onPointerDown);
@@ -462,11 +591,11 @@ export const createSceneController: SceneFactory = (container, options): SceneCo
       if (e.shiftKey) {
         applyView({ ...view, bearingDeg: view.bearingDeg + dir[0] * 10, pitchDeg: view.pitchDeg - dir[1] * 5 });
       } else {
-        applyView(panView(view, frame, w, h, centre, [centre[0] - dir[0] * KEY_PAN_PX, centre[1] - dir[1] * KEY_PAN_PX]));
+        applyView(panView(view, frame, w, h, centre, [centre[0] - dir[0] * KEY_PAN_PX, centre[1] - dir[1] * KEY_PAN_PX], groundZ));
       }
     } else if (e.key === '+' || e.key === '=' || e.key === '-' || e.key === '_') {
       cancelAnimation();
-      applyView(zoomAt(view, frame, w, h, centre, view.zoom + (e.key === '+' || e.key === '=' ? 0.5 : -0.5)));
+      applyView(zoomAt(view, frame, w, h, centre, view.zoom + (e.key === '+' || e.key === '=' ? 0.5 : -0.5), groundZ));
     } else if (e.key === 'Enter') {
       const r = canvasHost.getBoundingClientRect();
       pickAt(r.left + w / 2, r.top + h / 2);
@@ -478,7 +607,7 @@ export const createSceneController: SceneFactory = (container, options): SceneCo
   // --- picking -----------------------------------------------------------------------------
   function pickRay(px: number, py: number): THREE.Ray {
     const { w, h } = size();
-    const pose = cameraPose(view, h, frame);
+    const pose = cameraPose(view, h, frame, groundZ);
     const dir = rayDirection(pose, px, py, w, h);
     return new THREE.Ray(new THREE.Vector3(...pose.position), new THREE.Vector3(...dir).normalize());
   }
@@ -571,6 +700,7 @@ export const createSceneController: SceneFactory = (container, options): SceneCo
         applyView({ ...view, pitchDeg: patch.mode === '2d' ? 0 : view.pitchDeg || DEFAULT_3D_PITCH_DEG });
       }
       for (const e of entries.values()) e.renderer.onSettingsChange?.(settings, previous);
+      chaseGround();
       requestRender();
     },
     dispose() {
@@ -578,12 +708,16 @@ export const createSceneController: SceneFactory = (container, options): SceneCo
       disposed = true;
       cancelAnimation();
       if (frameHandle) cancelAnimationFrame(frameHandle);
+      if (groundRaf) cancelAnimationFrame(groundRaf);
+      clearTimeout(tapTimer);
+      offTerrain();
       resizeObserver?.disconnect();
       window.removeEventListener('resize', onWindowResize);
       container.removeEventListener('keydown', onKeyDown);
       for (const id of [...entries.keys()]) this.removeRenderer(id);
       pickCbs.clear();
       viewCbs.clear();
+      terrain.dispose();
       gl?.dispose();
       canvasHost.remove();
     },

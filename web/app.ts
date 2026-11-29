@@ -29,6 +29,7 @@ import { RENDERER_FOR_KIND } from './types';
 import { mountAbout } from './ui/about';
 import { mountDetailPanel } from './ui/detail-panel';
 import { mountLayerPanel } from './ui/layer-panel';
+import { mountMapControls } from './ui/map-controls';
 import { mountTimeBar } from './ui/time-bar';
 
 export interface App {
@@ -73,9 +74,15 @@ export function startApp(root: HTMLElement, options: AppOptions = {}): App {
   const timeBar = slot(root, 'div', 'time-bar');
   const footer = slot(root, 'footer', 'footer');
   const about = slot(root, 'div', 'about');
+  const mapControls = slot(root, 'div', 'map-controls');
 
   const footText = document.createElement('span');
-  footText.textContent = 'Not for navigation. Data from official US government sources, except live traffic (adsb.fi community receivers); each layer lists its own source.';
+  footText.textContent = 'Not for navigation.';
+  // Dropped on a phone, where the footer has one line; "About the data" says the same and more.
+  const footMore = document.createElement('span');
+  footMore.className = 'footer-more';
+  footMore.textContent = ' Data from official US government sources, except live traffic (adsb.fi community receivers) and terrain heights (open Terrain Tiles on AWS); each layer lists its own source.';
+  footText.append(footMore);
   const aboutLink = document.createElement('button');
   aboutLink.type = 'button';
   aboutLink.className = 'footer-link';
@@ -95,6 +102,7 @@ export function startApp(root: HTMLElement, options: AppOptions = {}): App {
     ['time-bar', timeBar, mountTimeBar],
     ['about', about, mountAbout],
     ['detail-panel', document.getElementById('detail-panel')!, mountDetailPanel],
+    ['map-controls', mapControls, mountMapControls],
   ];
   for (const [name, el, mount] of modules) {
     try {
@@ -197,7 +205,7 @@ export function startApp(root: HTMLElement, options: AppOptions = {}): App {
     const next = encodeHash({
       view: scene.ctx.view(),
       layers: defs.size ? layers : undefined,
-      settings: { exaggeration: state.settings.exaggeration, mode: state.settings.mode },
+      settings: { exaggeration: state.settings.exaggeration, mode: state.settings.mode, terrain: state.settings.terrain },
     });
     try {
       window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}${next}`);

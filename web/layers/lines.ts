@@ -12,7 +12,8 @@ import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import type { FeatureGeometry, LayerDef } from '../../shared/contract';
-import { altitudeToZ, fromWorld, toWorld, WORLD_HALF_M } from '../../shared/mercator';
+import { altitudeToZ, fromWorld, FT_TO_M, toWorld, WORLD_HALF_M } from '../../shared/mercator';
+import { terrainActive } from '../types';
 import type {
   JoinedFeature,
   LayerData,
@@ -110,6 +111,25 @@ export const createLineRenderer: LayerRendererFactory = (def: LayerDef): LineRen
   let opacity = 1;
   let disposed = false;
   let exaggeration = 15;
+  /** With terrain on, ground-level vertices ride on the surface and the lines draw over it rather than vanish under it. */
+  let draped = false;
+  let offTerrain: (() => void) | null = null;
+  let liftTimer: ReturnType<typeof setTimeout> | undefined;
+  const groundZ = (lon: number, lat: number): number => {
+    if (!draped) return 0;
+    const m = ctx!.terrain!.heightAt(lon, lat);
+    return m ? altitudeToZ(m / FT_TO_M, lat, exaggeration) : 0;
+  };
+  function syncDraped(): boolean {
+    const next = !!ctx?.terrain && terrainActive(ctx.settings());
+    const changed = next !== draped;
+    draped = next;
+    if (material.depthTest === draped) {
+      material.depthTest = !draped;
+      material.needsUpdate = true;
+    }
+    return changed;
+  }
 
   const applyOpacity = () => {
     material.opacity = opacity * def.style.opacity;
@@ -131,7 +151,7 @@ export const createLineRenderer: LayerRendererFactory = (def: LayerDef): LineRen
         const [x, y] = toWorld(frame, lon, lat);
         pos[s * 6 + k * 3] = x;
         pos[s * 6 + k * 3 + 1] = y;
-        pos[s * 6 + k * 3 + 2] = ft ? altitudeToZ(ft, lat, exaggeration) : 0;
+        pos[s * 6 + k * 3 + 2] = ft ? altitudeToZ(ft, lat, exaggeration) : groundZ(lon, lat);
       }
     }
     return pos;
@@ -177,6 +197,16 @@ export const createLineRenderer: LayerRendererFactory = (def: LayerDef): LineRen
     attach(c) {
       ctx = c;
       exaggeration = c.settings().exaggeration;
+      syncDraped();
+      // Elevation arrives tile by tile while the map moves: re-seat the lines once it settles.
+      offTerrain =
+        c.terrain?.onChange(() => {
+          if (!draped || liftTimer !== undefined) return;
+          liftTimer = setTimeout(() => {
+            liftTimer = undefined;
+            if (!disposed && draped && object.visible) rebuild();
+          }, 400);
+        }) ?? null;
       updateResolution();
       this.onViewChange?.(c.view(), c.viewport());
     },
@@ -210,10 +240,11 @@ export const createLineRenderer: LayerRendererFactory = (def: LayerDef): LineRen
       }
     },
     onSettingsChange(s: SceneSettings, prev: SceneSettings) {
-      if (s.exaggeration !== prev.exaggeration) {
+      const drapeChanged = syncDraped();
+      if (s.exaggeration !== prev.exaggeration || drapeChanged) {
         exaggeration = s.exaggeration;
-        // Only layers with altitude (lower limits) depend on it.
-        if (built.hasAltitude) rebuild();
+        // Only layers with altitude (lower limits), or riding on terrain, depend on it.
+        if (built.hasAltitude || draped || drapeChanged) rebuild();
       }
     },
     pick(ray: THREE.Ray): PickHit[] {
@@ -253,6 +284,8 @@ export const createLineRenderer: LayerRendererFactory = (def: LayerDef): LineRen
     dispose() {
       if (disposed) return;
       disposed = true;
+      offTerrain?.();
+      if (liftTimer !== undefined) clearTimeout(liftTimer);
       mesh?.geometry.dispose();
       material.dispose();
       object.clear();
