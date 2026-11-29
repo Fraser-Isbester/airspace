@@ -173,7 +173,7 @@ export const mountLayerPanel: UiMount = (root, { store, data }) => {
     const swatch = h('span', { class: 'lp-swatch', 'aria-hidden': 'true' });
     swatch.style.background = def.style.color;
     const state = h('span', { class: 'lp-state', 'aria-live': 'polite' });
-    const range = h('input', { type: 'range', min: 0, max: 100, step: 5, class: 'lp-opacity', 'aria-label': `${def.title} opacity` });
+    const range = h('input', { type: 'range', min: 0, max: def.kind === 'volume' ? 400 : 100, step: 5, class: 'lp-opacity', title: def.kind === 'volume' ? 'Past a quarter of the way the fill goes from its normal tint toward solid' : undefined, 'aria-label': `${def.title} opacity` });
     const src = h('div', { class: 'lp-src' });
     const extra = h('div', { class: 'lp-extra', id: `lp-x-${def.id}`, hidden: true },
       h('label', { class: 'lp-opacity-line' }, h('span', {}, 'Opacity'), range), src);

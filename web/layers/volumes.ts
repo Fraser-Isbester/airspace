@@ -45,6 +45,8 @@ const ALPHA_FAINT_FLOOR = 0.6;
  */
 const FILL_GAIN = 0.3;
 const LINE_OPACITY = 0.85;
+/** Top of a volume layer's opacity slider; 1 is the default tint, this is a solid fill. */
+export const VOLUME_OPACITY_MAX = 4;
 
 export interface VolumeStats {
   features: number;
@@ -454,9 +456,11 @@ export function createVolumeRendererWith(def: LayerDef, options: VolumeOptions =
       ctx?.requestRender();
     },
     setOpacity(o) {
-      userOpacity = Math.max(0, Math.min(1, o));
-      fillMat.opacity = def.style.opacity * FILL_GAIN * userOpacity;
-      lineMat.opacity = LINE_OPACITY * userOpacity;
+      // Up to 1 the slider fades the layer's normal tint; from 1 to VOLUME_OPACITY_MAX it fills in toward solid.
+      userOpacity = Math.max(0, Math.min(VOLUME_OPACITY_MAX, o));
+      const base = def.style.opacity * FILL_GAIN;
+      fillMat.opacity = userOpacity <= 1 ? base * userOpacity : base + ((1 - base) * (userOpacity - 1)) / (VOLUME_OPACITY_MAX - 1);
+      lineMat.opacity = LINE_OPACITY * Math.min(1, userOpacity);
       ctx?.requestRender();
     },
     onViewChange(view: ViewState, _vp: Viewport) {
