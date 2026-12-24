@@ -94,7 +94,9 @@ export function startApp(root: HTMLElement, options: AppOptions = {}): App {
   if (hash.settings) store.setSettings(hash.settings);
 
   const lightQuery = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: light)') : null;
-  const followSystem = (): void => store.setSettings({ light: !!lightQuery?.matches });
+  // index.html sets data-theme when the visitor has picked a theme on another tool's site.
+  const picked = document.documentElement.dataset.theme;
+  const followSystem = (): void => store.setSettings({ light: picked ? picked === 'light' : !!lightQuery?.matches });
   followSystem();
   lightQuery?.addEventListener('change', followSystem);
   teardown.push(() => lightQuery?.removeEventListener('change', followSystem));

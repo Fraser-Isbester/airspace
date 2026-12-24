@@ -9,6 +9,13 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <meta name="theme-color" content="#eef1f4" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0b1118" media="(prefers-color-scheme: dark)" />
+    <!-- A theme picked in another tool's docs holds here too; without one, the system decides. -->
+    <script>
+      try {
+        const theme = localStorage.getItem('starlight-theme');
+        if (theme) document.documentElement.dataset.theme = theme;
+      } catch {}
+    </script>
   </head>
   <body>
     <!-- The header every tool under /labs shares. It is here, not in the app, so it works before the map does. -->
