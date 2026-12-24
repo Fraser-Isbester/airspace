@@ -12,6 +12,7 @@
 import * as THREE from 'three';
 import { altitudeToZ, createFrame, fromWorld, FT_TO_M, toWorld, WORLD_HALF_M, type WorldFrame } from './projection';
 import { createTerrain } from './terrain';
+import { PAPER } from '../ink';
 import type {
   LayerRenderer,
   PickCallback,
@@ -322,7 +323,7 @@ export const createSceneController: SceneFactory = (container, options): SceneCo
   if (hasWebGL()) {
     try {
       gl = new THREE.WebGLRenderer({ antialias: true, alpha: false });
-      gl.setClearColor(0x0b1118, 1);
+      gl.setClearColor(settings.light ? PAPER.light : PAPER.dark, 1);
       gl.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       gl.domElement.style.cssText = 'display:block;width:100%;height:100%;';
       canvasHost.appendChild(gl.domElement);
@@ -696,6 +697,7 @@ export const createSceneController: SceneFactory = (container, options): SceneCo
     setSettings(patch) {
       const previous = settings;
       settings = { ...settings, ...patch };
+      if (settings.light !== previous.light) gl?.setClearColor(settings.light ? PAPER.light : PAPER.dark, 1);
       if (patch.mode && patch.mode !== previous.mode) {
         applyView({ ...view, pitchDeg: patch.mode === '2d' ? 0 : view.pitchDeg || DEFAULT_3D_PITCH_DEG });
       }

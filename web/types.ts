@@ -105,6 +105,8 @@ export interface SceneSettings {
   mode: '2d' | '3d';
   /** Drape the base map over ground elevation (3D only). Off by default. */
   terrain?: boolean;
+  /** Draw for a light page. Follows the system, never stored in the URL. */
+  light?: boolean;
 }
 
 /** Terrain is drawn only in 3D. */

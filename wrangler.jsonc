@@ -8,9 +8,7 @@
     "directory": "./dist",
     "binding": "ASSETS",
     "base_path": "/labs/airspace",
-    // The map is index.html and keeps its state in the hash, so an unknown path is a real 404.
-    "html_handling": "force-trailing-slash",
-    "not_found_handling": "404-page",
+    "not_found_handling": "single-page-application",
     "run_worker_first": ["/labs/airspace", "/labs/airspace-*", "/labs/airspace/api/*"]
   },
   // Deployed by .github/workflows/ci.yml on every push to main.

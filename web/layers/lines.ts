@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
+import { inkFor } from '../ink';
 import type { FeatureGeometry, LayerDef } from '../../shared/contract';
 import { altitudeToZ, fromWorld, FT_TO_M, toWorld, WORLD_HALF_M } from '../../shared/mercator';
 import { terrainActive } from '../types';
@@ -197,6 +198,7 @@ export const createLineRenderer: LayerRendererFactory = (def: LayerDef): LineRen
     attach(c) {
       ctx = c;
       exaggeration = c.settings().exaggeration;
+      material.color.copy(inkFor(def.style.color, c.settings().light));
       syncDraped();
       // Elevation arrives tile by tile while the map moves: re-seat the lines once it settles.
       offTerrain =
@@ -240,6 +242,7 @@ export const createLineRenderer: LayerRendererFactory = (def: LayerDef): LineRen
       }
     },
     onSettingsChange(s: SceneSettings, prev: SceneSettings) {
+      if (s.light !== prev.light) material.color.copy(inkFor(def.style.color, s.light));
       const drapeChanged = syncDraped();
       if (s.exaggeration !== prev.exaggeration || drapeChanged) {
         exaggeration = s.exaggeration;

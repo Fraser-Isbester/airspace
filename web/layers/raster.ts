@@ -20,7 +20,7 @@ import { terrainTileArrays } from '../scene/terrain';
 import { BASE_LAYER_IDS } from '../../shared/layers';
 import { terrainActive, type LayerData, type LayerRenderer, type LayerRendererFactory, type SceneContext, type ViewState, type Viewport } from '../types';
 
-/** Multiply colour per base layer (USGS publishes no dark style). */
+/** Multiply colour per base layer (USGS publishes no dark style). Unused on the light map. */
 const BASE_TINT: Record<string, number> = {
   'base-relief': 0x4d5b70,
   'base-hydro': 0x5b7391,
@@ -73,7 +73,7 @@ export function createRasterRendererWith(def: LayerDef, loadTexture: TextureLoad
   let disposed = false;
   let visible = true;
   const geometry = new THREE.PlaneGeometry(1, 1);
-  // The USGS basemaps are light; multiply them down so the airspace reads against a dark ground.
+  // The USGS basemaps are light; on the dark map, multiply them down so the airspace reads against a dark ground.
   // Charts and radar keep their true colours.
   const tint = BASE_TINT[def.id];
   /** Full-coverage base maps own the depth buffer when draped. */
@@ -84,9 +84,11 @@ export function createRasterRendererWith(def: LayerDef, loadTexture: TextureLoad
   const applyOpacity = (m: THREE.MeshBasicMaterial) => {
     const o = opacity * def.style.opacity;
     const solid = draped && opaqueBase;
+    const light = !!ctx?.settings().light;
     // A see-through surface that hides itself would blend unevenly where slopes overlap, so a draped base map is
-    // drawn solid and darkened by its opacity instead: the same look over the near-black background.
-    m.color.setHex(tint ?? 0xffffff).multiplyScalar(solid ? o : 1);
+    // drawn solid and darkened by its opacity instead: the same look over the near-black background. Over the
+    // light one it is drawn as published.
+    m.color.setHex(light ? 0xffffff : (tint ?? 0xffffff)).multiplyScalar(solid && !light ? o : 1);
     m.opacity = solid ? 1 : o;
     if (m.transparent === solid || m.depthTest !== draped || m.depthWrite !== solid) {
       m.transparent = !solid;
@@ -282,6 +284,7 @@ export function createRasterRendererWith(def: LayerDef, loadTexture: TextureLoad
     },
     onViewChange: update,
     onSettingsChange(s, prev) {
+      if (s.light !== prev.light) for (const e of entries.values()) applyOpacity(e.mesh.material as THREE.MeshBasicMaterial);
       if (terrainActive(s) !== terrainActive(prev) || s.exaggeration !== prev.exaggeration) drapeAll();
     },
     pick: () => [],

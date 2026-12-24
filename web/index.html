@@ -7,19 +7,18 @@
     <meta name="description" content="United States airspace in 3D, from FAA, NOAA and USGS data." />
     <link rel="canonical" href="https://fraser.isbester.com/labs/airspace/" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <meta name="theme-color" content="#070b12" />
+    <meta name="theme-color" content="#eef1f4" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0b1118" media="(prefers-color-scheme: dark)" />
   </head>
   <body>
     <!-- The header every tool under /labs shares. It is here, not in the app, so it works before the map does. -->
     <header id="site-bar">
       <div class="crumb"><a class="up" href="/labs/">labs</a><span aria-hidden="true">/</span><a href="/labs/airspace/" translate="no">airspace</a></div>
-      <p>United States airspace in 3D</p>
       <nav>
-        <a href="/labs/airspace/start/">Docs</a>
         <a href="https://github.com/Fraser-Isbester/airspace">GitHub</a>
       </nav>
     </header>
-    <noscript><p class="slot-note">The map needs JavaScript. <a href="/labs/airspace/start/">Read the docs</a> without it.</p></noscript>
+    <noscript><p class="slot-note">The map needs JavaScript.</p></noscript>
     <div id="app"></div>
     <script type="module" src="./main.ts"></script>
   </body>
