@@ -10,6 +10,7 @@ import './ui.css';
 import type { LayerDef, Manifest } from '../../shared/contract';
 import { BASE_LAYER_IDS } from '../../shared/layers';
 import type { LayerLoadState, LayerStatus, LayerUiState, UiMount } from '../types';
+import { inkFor } from '../ink';
 import { fmtDate, h } from './dom';
 
 const STATE_TEXT: Record<LayerLoadState, string> = {
@@ -171,7 +172,8 @@ export const mountLayerPanel: UiMount = (root, { store, data }) => {
   function buildRow(def: LayerDef, groupId: string): Row {
     const box = h('input', { type: 'checkbox', class: 'lp-switch', id: `lp-t-${def.id}`, disabled: !def.enabled, 'data-layer': def.id });
     const swatch = h('span', { class: 'lp-swatch', 'aria-hidden': 'true' });
-    swatch.style.background = def.style.color;
+    swatch.style.setProperty('--on-dark', def.style.color);
+    swatch.style.setProperty('--on-light', inkFor(def.style.color, true).getStyle());
     const state = h('span', { class: 'lp-state', 'aria-live': 'polite' });
     const range = h('input', { type: 'range', min: 0, max: def.kind === 'volume' ? 400 : 100, step: 5, class: 'lp-opacity', title: def.kind === 'volume' ? 'Past a quarter of the way the fill goes from its normal tint toward solid' : undefined, 'aria-label': `${def.title} opacity` });
     const src = h('div', { class: 'lp-src' });

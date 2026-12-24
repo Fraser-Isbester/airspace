@@ -3,10 +3,29 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Airspace</title>
-    <link rel="icon" href="data:," />
+    <title>airspace: United States airspace in 3D</title>
+    <meta name="description" content="United States airspace in 3D, from FAA, NOAA and USGS data." />
+    <link rel="canonical" href="https://fraser.isbester.com/labs/airspace/" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta name="theme-color" content="#eef1f4" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0b1118" media="(prefers-color-scheme: dark)" />
+    <!-- A theme picked in another tool's docs holds here too; without one, the system decides. -->
+    <script>
+      try {
+        const theme = localStorage.getItem('starlight-theme');
+        if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+      } catch {}
+    </script>
   </head>
   <body>
+    <!-- The header every tool under /labs shares. It is here, not in the app, so it works before the map does. -->
+    <header id="site-bar">
+      <div class="crumb"><a class="up" href="/labs/">labs</a><span aria-hidden="true">/</span><a href="/labs/airspace/" translate="no">airspace</a></div>
+      <nav>
+        <a href="https://github.com/Fraser-Isbester/airspace">GitHub</a>
+      </nav>
+    </header>
+    <noscript><p class="slot-note">The map needs JavaScript.</p></noscript>
     <div id="app"></div>
     <script type="module" src="./main.ts"></script>
   </body>

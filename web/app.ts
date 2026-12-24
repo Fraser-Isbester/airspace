@@ -93,6 +93,14 @@ export function startApp(root: HTMLElement, options: AppOptions = {}): App {
   const hash = decodeHash(window.location.hash);
   if (hash.settings) store.setSettings(hash.settings);
 
+  const lightQuery = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: light)') : null;
+  // index.html sets data-theme when the visitor has picked a theme on another tool's site.
+  const picked = document.documentElement.dataset.theme;
+  const followSystem = (): void => store.setSettings({ light: picked ? picked === 'light' : !!lightQuery?.matches });
+  followSystem();
+  lightQuery?.addEventListener('change', followSystem);
+  teardown.push(() => lightQuery?.removeEventListener('change', followSystem));
+
   const scene = options.scene ?? createSceneController(sceneEl, { initialView: hash.view, settings: store.get().settings });
   const data = options.data ?? createDataClient();
   const deps: UiDeps = { store, data, scene };

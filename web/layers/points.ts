@@ -8,6 +8,7 @@
  */
 import { createTrailStore, hexOf } from './trail';
 import * as THREE from 'three';
+import { inkFor } from '../ink';
 import type { LayerDef } from '../../shared/contract';
 import { altitudeToZ, fromWorld, FT_TO_M, toWorld } from '../../shared/mercator';
 import { terrainActive } from '../types';
@@ -374,8 +375,9 @@ export const createPointRenderer: LayerRendererFactory = (def: LayerDef): PointR
   const trails = def.id === 'traffic' ? createTrailStore() : null;
   let selectedHex: string | undefined;
   const trailMat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, depthTest: false, depthWrite: false });
+  const dropMat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, depthTest: false, depthWrite: false });
   const trailLine = new THREE.Line(new THREE.BufferGeometry(), trailMat);
-  const dropLine = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, depthTest: false, depthWrite: false }));
+  const dropLine = new THREE.Line(new THREE.BufferGeometry(), dropMat);
   trailLine.frustumCulled = dropLine.frustumCulled = false;
   trailLine.visible = dropLine.visible = false;
   trailLine.name = 'trail';
@@ -500,6 +502,15 @@ export const createPointRenderer: LayerRendererFactory = (def: LayerDef): PointR
     ctx.requestRender();
   }
 
+  function applyInk(light: boolean | undefined) {
+    uniforms.uColor.value.copy(inkFor(def.style.color, light));
+    for (const m of [trailMat, dropMat]) m.color.copy(inkFor('#ffffff', light));
+    // Labels are painted once and kept, so they have to be painted again.
+    clearLabels();
+    lastLayoutKey = '';
+    relayout();
+  }
+
   function clearLabels() {
     for (const s of labelTextures.values()) {
       (s.material as THREE.SpriteMaterial).map?.dispose();
@@ -530,11 +541,14 @@ export const createPointRenderer: LayerRendererFactory = (def: LayerDef): PointR
     g.textBaseline = 'middle';
     g.lineJoin = 'round';
     g.lineWidth = 3;
-    g.strokeStyle = 'rgba(8,12,20,0.85)';
+    const light = ctx?.settings().light;
+    g.strokeStyle = light ? 'rgba(255,255,255,0.9)' : 'rgba(8,12,20,0.85)';
     g.strokeText(text, LABEL_PAD_PX, h / 2);
-    g.fillStyle = def.style.color;
+    g.fillStyle = inkFor(def.style.color, light).getStyle();
     g.fillText(text, LABEL_PAD_PX, h / 2);
     const tex = new THREE.CanvasTexture(canvas);
+    // Without this the text comes out paler than its colour: harmless on the dark map, unreadable on the light one.
+    if (light) tex.colorSpace = THREE.SRGBColorSpace;
     const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, sizeAttenuation: false }));
     sprite.center.set(0, 0.5);
     return sprite;
@@ -604,6 +618,7 @@ export const createPointRenderer: LayerRendererFactory = (def: LayerDef): PointR
         const made = makeLabelSprite(l.text, l.width, l.height);
         if (!made) continue;
         sprite = made;
+        sprite.material.opacity = opacity;
         labelTextures.set(l.id, sprite);
         labelGroup.add(sprite);
       }
@@ -641,6 +656,7 @@ export const createPointRenderer: LayerRendererFactory = (def: LayerDef): PointR
     object,
     attach(c) {
       ctx = c;
+      applyInk(c.settings().light);
       exaggeration = c.settings().exaggeration;
       uniforms.uResolution.value.copy(c.resolution);
       this.onViewChange?.(c.view(), c.viewport());
@@ -713,6 +729,7 @@ export const createPointRenderer: LayerRendererFactory = (def: LayerDef): PointR
       drawTrail();
     },
     onSettingsChange(s: SceneSettings, prev: SceneSettings) {
+      if (s.light !== prev.light) applyInk(s.light);
       if (s.exaggeration !== prev.exaggeration || terrainActive(s) !== terrainActive(prev)) {
         exaggeration = s.exaggeration;
         writeOffsets();

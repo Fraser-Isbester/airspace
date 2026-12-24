@@ -28,6 +28,7 @@ import {
   type Viewport,
   type ViewState,
 } from '../types';
+import { inkFor } from '../ink';
 import { triangulateRings, type TriangulateRequest, type TriangulateResponse } from '../data/worker';
 
 /** Below this zoom, volumes are flat fills with outlines (PLAN section 6). */
@@ -198,6 +199,12 @@ export function createVolumeRendererWith(def: LayerDef, options: VolumeOptions =
   function getTriangulator(): Triangulator {
     if (!triangulator) triangulator = typeof Worker !== 'undefined' ? workerTriangulator() : syncTriangulator;
     return triangulator;
+  }
+
+  /** Fills carry the colour per vertex, so the caller rebuilds. */
+  function applyInk(s: SceneSettings): void {
+    baseColor.copy(inkFor(def.style.color, s.light));
+    lineMat.color.copy(baseColor);
   }
 
   function currentSettings(): SceneSettings {
@@ -437,6 +444,7 @@ export function createVolumeRendererWith(def: LayerDef, options: VolumeOptions =
       ctx = c;
       zoom = c.view().zoom;
       settings = c.settings();
+      applyInk(settings);
     },
     setData(data: LayerData) {
       if (data.revision === revision && data.revision >= 0) return;
@@ -468,8 +476,9 @@ export function createVolumeRendererWith(def: LayerDef, options: VolumeOptions =
       zoom = view.zoom;
       if (wasFlat !== zoom < FLAT_ZOOM) requestRebuild();
     },
-    onSettingsChange(next) {
+    onSettingsChange(next, prev) {
       settings = next;
+      if (next.light !== prev.light) applyInk(next);
       requestRebuild();
     },
     pick(ray) {

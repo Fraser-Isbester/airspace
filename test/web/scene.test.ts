@@ -197,7 +197,7 @@ describe('raster renderer', () => {
     const loader = vi.fn((_u: string, onLoad: (t: import('three').Texture) => void) => onLoad(new THREE.Texture()));
     const r = createRasterRendererWith(def, loader);
     const v = view({ zoom: 5 });
-    r.attach({ frame, view: () => v, viewport: () => viewportOf(v, W, H, frame), requestRender() {} } as never);
+    r.attach({ frame, view: () => v, viewport: () => viewportOf(v, W, H, frame), settings: () => ({}), requestRender() {} } as never);
     const s = r.stats();
     expect(s.requested.length).toBe(20);
     expect(s.requested[0]).toBe('https://x/5/12/7');
@@ -218,7 +218,7 @@ describe('raster renderer', () => {
     const pending: (() => void)[] = [];
     const r = createRasterRendererWith(def, (_u, _ok, _err) => pending.push(() => {}));
     const v = view({ zoom: 5 });
-    r.attach({ frame, view: () => v, viewport: () => viewportOf(v, W, H, frame), requestRender() {} } as never);
+    r.attach({ frame, view: () => v, viewport: () => viewportOf(v, W, H, frame), settings: () => ({}), requestRender() {} } as never);
     const v2 = view({ zoom: 5, lon: -120 });
     r.onViewChange!(v2, viewportOf(v2, W, H, frame));
     expect(r.stats().meshes).toBeGreaterThan(20);
@@ -231,7 +231,7 @@ describe('raster fallback and visibility', () => {
     raster: { urlTemplate: 'https://x/{z}/{y}/{x}', minZoom: 0, maxZoom: 12, attribution: '' },
     style: { color: '#fff', opacity: 1 }, source: { publisher: '', name: '', url: '', cadence: '' }, enabled: true,
   };
-  const ctxOf = (v: ViewState) => ({ frame, view: () => v, viewport: () => viewportOf(v, W, H, frame), requestRender() {} }) as never;
+  const ctxOf = (v: ViewState) => ({ frame, view: () => v, viewport: () => viewportOf(v, W, H, frame), settings: () => ({}), requestRender() {} }) as never;
 
   it('a failed level keeps its coarser parents on screen instead of blanking the map', async () => {
     const THREE = await import('three');
@@ -257,7 +257,7 @@ describe('raster fallback and visibility', () => {
     const loader = vi.fn((_u: string, onLoad: (t: import('three').Texture) => void) => onLoad(new THREE.Texture()));
     const r = createRasterRendererWith(def, loader);
     let cur = view({ zoom: 5 });
-    r.attach({ frame, view: () => cur, viewport: () => viewportOf(cur, W, H, frame), requestRender() {} } as never);
+    r.attach({ frame, view: () => cur, viewport: () => viewportOf(cur, W, H, frame), settings: () => ({}), requestRender() {} } as never);
     r.setVisible(false);
     const n = loader.mock.calls.length;
     cur = view({ zoom: 5, lon: -60 });
