@@ -5,6 +5,8 @@ import { defineConfig } from 'vite';
 export default defineConfig({
   root: 'web',
   base: '/labs/airspace/',
-  build: { outDir: '../dist', emptyOutDir: true, target: 'es2023', sourcemap: true },
+  publicDir: '../site/public',
+  // The docs build (site/) runs first and empties dist/; this adds the map beside them.
+  build: { outDir: '../dist', emptyOutDir: false, target: 'es2023', sourcemap: true },
   server: { port: 5173, proxy: { '/labs/airspace/api': 'http://localhost:8787' } },
 });
