@@ -9,7 +9,7 @@
   --muted: light-dark(#55626f, #94a3b8);
   --edge: light-dark(rgba(23, 32, 43, .14), rgba(148, 163, 184, .18));
   --hover: light-dark(rgba(23, 32, 43, .06), rgba(148, 163, 184, .12));
-  --track: light-dark(#b4bec9, #3a4656);
+  --track: light-dark(#7b8794, #6b7888);
   --accent: light-dark(#0b69a8, #6cb8ea);
   --accent-fill: light-dark(#dcebf6, #17364d);
   --ok: light-dark(#1a8a5a, #4cc38a);
