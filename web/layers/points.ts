@@ -618,6 +618,7 @@ export const createPointRenderer: LayerRendererFactory = (def: LayerDef): PointR
         const made = makeLabelSprite(l.text, l.width, l.height);
         if (!made) continue;
         sprite = made;
+        sprite.material.opacity = opacity;
         labelTextures.set(l.id, sprite);
         labelGroup.add(sprite);
       }

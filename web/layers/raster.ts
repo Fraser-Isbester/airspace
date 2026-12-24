@@ -13,6 +13,7 @@
  * tile's surface from the same heights, so an overlay lies exactly on the base tile under it.
  */
 import * as THREE from 'three';
+import { PAPER } from '../ink';
 import type { LayerDef } from '../../shared/contract';
 import { tileBoundsMercator } from '../scene/projection';
 import { selectTiles, tileUrl, type TileCoord } from '../scene/tiles';
@@ -81,14 +82,18 @@ export function createRasterRendererWith(def: LayerDef, loadTexture: TextureLoad
   let draped = false;
   let offTerrain: (() => void) | null = null;
 
+  /** Colour added to every tile, to fade one that has to stay opaque. */
+  const veil = { value: new THREE.Color(0, 0, 0) };
   const applyOpacity = (m: THREE.MeshBasicMaterial) => {
     const o = opacity * def.style.opacity;
     const solid = draped && opaqueBase;
     const light = !!ctx?.settings().light;
     // A see-through surface that hides itself would blend unevenly where slopes overlap, so a draped base map is
-    // drawn solid and darkened by its opacity instead: the same look over the near-black background. Over the
-    // light one it is drawn as published.
-    m.color.setHex(light ? 0xffffff : (tint ?? 0xffffff)).multiplyScalar(solid && !light ? o : 1);
+    // drawn solid and darkened by its opacity instead: the same look over the near-black background. On the
+    // light map it fades toward that background instead, through `veil`.
+    m.color.setHex(light ? 0xffffff : (tint ?? 0xffffff)).multiplyScalar(solid ? o : 1);
+    if (solid && light) veil.value.setHex(PAPER.light).multiplyScalar(1 - o);
+    else veil.value.setRGB(0, 0, 0);
     m.opacity = solid ? 1 : o;
     if (m.transparent === solid || m.depthTest !== draped || m.depthWrite !== solid) {
       m.transparent = !solid;
@@ -139,6 +144,10 @@ export function createRasterRendererWith(def: LayerDef, loadTexture: TextureLoad
   function addEntry(coord: TileCoord, fallbackDepth?: number): Entry {
     const url = tileUrl(raster.urlTemplate, coord);
     const material = new THREE.MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false, visible: false });
+    material.onBeforeCompile = (shader) => {
+      shader.uniforms.veil = veil;
+      shader.fragmentShader = `uniform vec3 veil;\n${shader.fragmentShader}`.replace('#include <opaque_fragment>', 'outgoingLight += veil;\n#include <opaque_fragment>');
+    };
     const mesh = new THREE.Mesh(geometry, material);
     const b = tileBoundsMercator(coord.z, coord.x, coord.y);
     const f = ctx!.frame;
