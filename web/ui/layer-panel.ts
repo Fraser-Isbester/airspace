@@ -174,7 +174,8 @@ export const mountLayerPanel: UiMount = (root, { store, data }) => {
     const swatch = h('span', { class: 'lp-swatch', 'aria-hidden': 'true' });
     swatch.style.setProperty('--on-dark', def.style.color);
     swatch.style.setProperty('--on-light', inkFor(def.style.color, true).getStyle());
-    const state = h('span', { class: 'lp-state', 'aria-live': 'polite' });
+    // Not a live region: one per row had a screen reader announce every load state of every layer.
+    const state = h('span', { class: 'lp-state' });
     const range = h('input', { type: 'range', min: 0, max: def.kind === 'volume' ? 400 : 100, step: 5, class: 'lp-opacity', title: def.kind === 'volume' ? 'Past a quarter of the way the fill goes from its normal tint toward solid' : undefined, 'aria-label': `${def.title} opacity` });
     const src = h('div', { class: 'lp-src' });
     const extra = h('div', { class: 'lp-extra', id: `lp-x-${def.id}`, hidden: true },
