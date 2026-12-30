@@ -1,7 +1,7 @@
 /* Styles for web/ui/*. Owner: W10. Imported by layer-panel.ts. Shell layout is web/style.css (W0). */
 [hidden] { display: none !important; }
 .lp, .tb, .dp, .about { font-size: 13px; line-height: 1.4; color: var(--text); }
-.lp { pointer-events: auto; display: flex; flex-direction: column; width: 100%; min-height: 0; max-height: 100%; background: var(--panel); border: 1px solid var(--edge); border-radius: 12px; box-shadow: var(--lift); overflow: hidden; }
+.lp { pointer-events: auto; display: flex; flex-direction: column; width: 100%; min-width: 0; min-height: 0; max-height: 100%; background: var(--panel); border: 1px solid var(--edge); border-radius: 12px; box-shadow: var(--lift); overflow: hidden; }
 .lp[data-collapsed="true"] { width: max-content; }
 .lp-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 12px 4px 4px; }
 .lp-collapse { display: flex; align-items: center; gap: 8px; background: none; border: 0; color: var(--text); font: 600 13px/1 inherit; padding: 8px; border-radius: 8px; cursor: pointer; }
@@ -15,7 +15,7 @@
 .lp-preset[aria-pressed="true"] { background: var(--accent-fill); border-color: var(--accent); }
 .lp-filter { margin: 4px 12px 8px; padding: 6px 10px; background: var(--field); color: var(--text); border: 1px solid var(--edge); border-radius: 8px; font: inherit; }
 .lp-filter::placeholder { color: var(--muted); }
-.lp-list { overflow: auto; min-height: 0; padding: 0 6px 8px; scrollbar-width: thin; }
+.lp-list { overflow: auto; overscroll-behavior: contain; min-height: 0; padding: 0 6px 8px; scrollbar-width: thin; }
 .lp-group > summary { display: flex; align-items: center; gap: 8px; padding: 8px 6px; border-radius: 8px; cursor: pointer; list-style: none; user-select: none; }
 .lp-group > summary::-webkit-details-marker { display: none; }
 .lp-group > summary::before { content: ''; flex: none; width: 5px; height: 5px; margin: 0 3px; border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted); transform: rotate(-45deg); }
@@ -24,16 +24,17 @@
 .lp-gtitle { flex: 1; font-size: 12px; font-weight: 600; letter-spacing: .02em; }
 .lp-row { padding: 0 6px 0 20px; }
 .lp-line { display: flex; align-items: center; gap: 8px; min-height: 28px; }
-.lp-name { flex: 1; display: flex; align-items: center; gap: 8px; cursor: pointer; min-width: 0; color: var(--muted); }
+/* The name keeps its width and the load state gives way first: a long state used to squeeze "Class D" down to "Cla…". */
+.lp-name { flex: 1 1 auto; display: flex; align-items: center; gap: 8px; cursor: pointer; min-width: 0; color: var(--muted); }
 .lp-row[data-on="true"] .lp-name { color: var(--text); }
 .lp-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lp-swatch { background: light-dark(var(--on-light), var(--on-dark)); width: 8px; height: 8px; border-radius: 50%; flex: none; opacity: .45; }
 .lp-row[data-on="true"] .lp-swatch { opacity: 1; }
-.lp-state { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 45%; }
+.lp-state { flex: 0 100 auto; font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 45%; }
 .lp-state[data-state="failed"], .lp-state[data-state="unavailable"] { color: var(--warn); }
 /* A loaded layer needs no words: a green dot, with the text kept for screen readers. */
 .lp-state[data-state="ready"] { font-size: 0; width: 6px; height: 6px; border-radius: 50%; background: var(--ok); flex: none; }
-.lp-more { flex: none; background: none; border: 0; color: var(--muted); font: inherit; line-height: 1; padding: 4px 6px; border-radius: 6px; cursor: pointer; opacity: 0; }
+.lp-more { flex: none; min-width: 28px; min-height: 24px; background: none; border: 0; color: var(--muted); font: inherit; line-height: 1; padding: 4px 6px; border-radius: 6px; cursor: pointer; opacity: 0; }
 .lp-row:hover .lp-more, .lp-more:focus-visible, .lp-more[aria-expanded="true"] { opacity: 1; }
 .lp-more:hover { background: var(--hover); color: var(--text); }
 @media (hover: none) { .lp-more { opacity: 1; } }
@@ -44,6 +45,8 @@
 .lp-src a, .about a { color: var(--accent); }
 .lp-note { color: var(--muted); padding: 0 12px; }
 .lp-switch { appearance: none; -webkit-appearance: none; flex: none; position: relative; width: 26px; height: 15px; margin: 0; border-radius: 999px; background: var(--track); cursor: pointer; }
+/* The switch is drawn small; its target is larger than it looks. */
+.lp-switch::before { content: ''; position: absolute; inset: -5px -2px; }
 .lp-switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 11px; height: 11px; border-radius: 50%; background: #fff; }
 .lp-switch:checked { background: light-dark(#0b69a8, #2f86bd); }
 .lp-switch:checked::after { left: 13px; background: #fff; }
@@ -63,7 +66,6 @@ input[type="checkbox"], input[type="range"], button { accent-color: var(--accent
   .tb-field { flex: 1 1 100%; flex-wrap: wrap; }
   .tb-field input[type="range"] { flex: 1 1 120px; }
   .tb-out { flex: 1 1 100%; }
-  .tb-btn { padding: 8px 14px; }
 }
 .tb-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
 .tb-field { display: flex; align-items: center; gap: 8px; flex: 1 1 260px; min-width: 0; }
@@ -85,7 +87,7 @@ input[type="checkbox"], input[type="range"], button { accent-color: var(--accent
 
 .about { display: none; }
 .about:not([hidden]) { display: flex; pointer-events: auto; position: fixed; inset: 0; align-items: center; justify-content: center; background: rgba(2, 6, 14, .5); }
-.about-body { width: min(640px, calc(100vw - 24px)); max-height: 85vh; overflow: auto; background: var(--panel); border: 1px solid var(--edge); border-radius: 10px; padding: 16px 20px; }
+.about-body { width: min(640px, calc(100vw - 24px)); max-height: 85dvh; overflow: auto; overscroll-behavior: contain; background: var(--panel); border: 1px solid var(--edge); border-radius: 10px; padding: 16px 20px; }
 .about-head { display: flex; justify-content: space-between; align-items: center; }
 .about h2 { margin: 0; font-size: 18px; }
 .about h3 { margin: 16px 0 4px; font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
@@ -103,5 +105,18 @@ input[type="checkbox"], input[type="range"], button { accent-color: var(--accent
   .lp-switch::after { width: 17px; height: 17px; }
   .lp-switch:checked::after { left: 17px; }
   .lp-row { padding-top: 3px; padding-bottom: 3px; }
-  .lp-preset { padding: 6px 12px; }
+  .lp-preset { padding: 6px 14px; min-height: 44px; }
+  /* Targets of 44px for a finger. The switch and the row button keep their look and grow only where they can be hit. */
+  .lp-switch::before { inset: -12px -4px; }
+  .lp-line, .lp-group > summary, .lp-collapse { min-height: 44px; }
+  .lp-more { min-width: 44px; min-height: 44px; }
+  .tb-btn, .dp-close { min-width: 44px; min-height: 44px; padding: 8px 12px; }
+  .tb-modes { gap: 6px; }
+  input[type="range"] { min-height: 44px; }
+  /* 16px stops iOS from zooming the page when the box takes focus. */
+  .lp-filter { min-height: 44px; font-size: 16px; }
+}
+@media (forced-colors: active) {
+  .lp-switch { border: 1px solid ButtonText; }
+  .lp-switch:checked { background: Highlight; }
 }

@@ -1,0 +1,7 @@
+/* Additions to the map buttons; the base .mc and .mc-btn rules are in ui.css. */
+.mc-btn:hover:not(:disabled) { background: var(--hover); }
+.mc-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.mc-btn[aria-busy='true'] { color: var(--accent); cursor: progress; }
+.mc-btn.mc-failed { color: var(--muted); }
+.mc-icon { display: block; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+.mc-gap { margin-top: 6px; }

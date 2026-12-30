@@ -69,7 +69,7 @@ export const mountDetailPanel: UiMount = (root, { store, data, scene }) => {
     const m = data.manifest();
     const titles = new Map<string, string>();
     for (const g of m?.groups ?? []) for (const l of g.layers) titles.set(l.id, l.title);
-    const close = h('button', { type: 'button', class: 'dp-close', 'aria-label': 'Close details' }, '×');
+    const close = h('button', { type: 'button', class: 'dp-close', 'aria-label': 'Close details', 'aria-keyshortcuts': 'Escape' }, '×');
     close.addEventListener('click', () => store.set({ selection: [] }));
     panel.append(h('div', { class: 'dp-head' },
       h('span', { class: 'dp-count', 'aria-live': 'polite' }, hits.length === 1 ? '1 feature here' : `${hits.length} overlapping features here`), close));

@@ -94,12 +94,20 @@ export function startApp(root: HTMLElement, options: AppOptions = {}): App {
   if (hash.settings) store.setSettings(hash.settings);
 
   const lightQuery = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: light)') : null;
-  // index.html sets data-theme when the visitor has picked a theme on another tool's site.
-  const picked = document.documentElement.dataset.theme;
-  const followSystem = (): void => store.setSettings({ light: picked ? picked === 'light' : !!lightQuery?.matches });
+  // index.html sets data-theme when the visitor has picked a theme, here or on another tool's site.
+  const picked = (): string | undefined => document.documentElement.dataset.theme;
+  const followSystem = (): void => {
+    const theme = picked();
+    store.setSettings({ light: theme ? theme === 'light' : !!lightQuery?.matches });
+  };
   followSystem();
   lightQuery?.addEventListener('change', followSystem);
-  teardown.push(() => lightQuery?.removeEventListener('change', followSystem));
+  // theme.ts fires this when the header's theme button, or another tab, changes the choice.
+  document.addEventListener('airspace:theme', followSystem);
+  teardown.push(() => {
+    lightQuery?.removeEventListener('change', followSystem);
+    document.removeEventListener('airspace:theme', followSystem);
+  });
 
   const scene = options.scene ?? createSceneController(sceneEl, { initialView: hash.view, settings: store.get().settings });
   const data = options.data ?? createDataClient();

@@ -5,6 +5,16 @@ import { defineConfig } from 'vite';
 export default defineConfig({
   root: 'web',
   base: '/labs/airspace/',
-  build: { outDir: '../dist', emptyOutDir: true, target: 'es2023', sourcemap: true },
+  build: {
+    outDir: '../dist',
+    emptyOutDir: true,
+    target: 'es2023',
+    sourcemap: true,
+    // three.js is most of the bytes and changes rarely: its own hashed chunk stays cached
+    // (see web/public/_headers) across app-only deploys.
+    rolldownOptions: {
+      output: { codeSplitting: { groups: [{ name: 'three', test: /node_modules[\\/]three[\\/]/ }] } },
+    },
+  },
   server: { port: 5173, proxy: { '/labs/airspace/api': 'http://localhost:8787' } },
 });
