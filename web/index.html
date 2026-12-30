@@ -7,6 +7,7 @@
     <meta name="description" content="United States airspace in 3D, from FAA, NOAA and USGS data." />
     <link rel="canonical" href="https://fraser.isbester.com/labs/airspace/" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://basemap.nationalmap.gov" crossorigin />
     <meta name="theme-color" content="#eef1f4" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0b1118" media="(prefers-color-scheme: dark)" />
     <!-- A theme picked in another tool's docs holds here too; without one, the system decides. -->
@@ -22,6 +23,7 @@
     <header id="site-bar">
       <div class="crumb"><a class="up" href="/labs/">labs</a><span aria-hidden="true">/</span><a href="/labs/airspace/" translate="no">airspace</a></div>
       <nav>
+        <button type="button" id="theme-toggle" hidden>Theme: system</button>
         <a href="https://github.com/Fraser-Isbester/airspace">GitHub</a>
       </nav>
     </header>
