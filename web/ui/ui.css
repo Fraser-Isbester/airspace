@@ -24,12 +24,13 @@
 .lp-gtitle { flex: 1; font-size: 12px; font-weight: 600; letter-spacing: .02em; }
 .lp-row { padding: 0 6px 0 20px; }
 .lp-line { display: flex; align-items: center; gap: 8px; min-height: 28px; }
-.lp-name { flex: 1; display: flex; align-items: center; gap: 8px; cursor: pointer; min-width: 0; color: var(--muted); }
+/* The name keeps its width and the load state gives way first: a long state used to squeeze "Class D" down to "Cla…". */
+.lp-name { flex: 1 1 auto; display: flex; align-items: center; gap: 8px; cursor: pointer; min-width: 0; color: var(--muted); }
 .lp-row[data-on="true"] .lp-name { color: var(--text); }
 .lp-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lp-swatch { background: light-dark(var(--on-light), var(--on-dark)); width: 8px; height: 8px; border-radius: 50%; flex: none; opacity: .45; }
 .lp-row[data-on="true"] .lp-swatch { opacity: 1; }
-.lp-state { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 45%; }
+.lp-state { flex: 0 100 auto; font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 45%; }
 .lp-state[data-state="failed"], .lp-state[data-state="unavailable"] { color: var(--warn); }
 /* A loaded layer needs no words: a green dot, with the text kept for screen readers. */
 .lp-state[data-state="ready"] { font-size: 0; width: 6px; height: 6px; border-radius: 50%; background: var(--ok); flex: none; }
