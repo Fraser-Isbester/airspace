@@ -64,10 +64,39 @@ export const mountAbout: UiMount = (root, { store, data }) => {
     } else (lastFocus as HTMLElement | null)?.focus?.();
   }
 
+  const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
   const onKey = (e: KeyboardEvent): void => {
-    if (e.key === 'Escape' && store.get().aboutOpen) store.set({ aboutOpen: false });
+    if (!store.get().aboutOpen) return;
+    if (e.key === 'Escape') {
+      store.set({ aboutOpen: false });
+      return;
+    }
+    if (e.key !== 'Tab') return;
+    // Keep focus inside the dialog: wrap at either end, and pull it back in if it got out.
+    const items = [...dialog.querySelectorAll<HTMLElement>(FOCUSABLE)];
+    if (!items.length) {
+      e.preventDefault();
+      dialog.focus();
+      return;
+    }
+    const first = items[0];
+    const last = items[items.length - 1];
+    const active = document.activeElement;
+    const inside = active instanceof Node && dialog.contains(active) && active !== dialog;
+    if (e.shiftKey && (!inside || active === first)) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && (!inside || active === last)) {
+      e.preventDefault();
+      first.focus();
+    }
   };
   document.addEventListener('keydown', onKey);
+  // A click on the backdrop lands on the dialog element itself; a click in the card lands on a descendant.
+  dialog.addEventListener('click', (e) => {
+    if (e.target === dialog) store.set({ aboutOpen: false });
+  });
   const off = store.subscribe(paint);
   const offManifest = data.on('manifest', () => { if (store.get().aboutOpen) render(); });
   paint();

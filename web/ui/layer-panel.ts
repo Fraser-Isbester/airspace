@@ -217,8 +217,9 @@ export const mountLayerPanel: UiMount = (root, { store, data }) => {
       presetButtons.set(p.id, b);
       presets.append(b);
     }
-    const filter = h('input', { type: 'search', class: 'lp-filter', placeholder: 'Find a layer', 'aria-label': 'Find a layer' });
+    const filter = h('input', { type: 'search', class: 'lp-filter', placeholder: 'Find a layer', 'aria-label': 'Find a layer', 'aria-keyshortcuts': '/' });
     const list = h('div', { class: 'lp-list' });
+    const none = h('p', { class: 'lp-note', role: 'status' }, 'No layers match.');
     body.append(presets, filter, list);
 
     manifest.groups.forEach((g, i) => {
@@ -249,8 +250,9 @@ export const mountLayerPanel: UiMount = (root, { store, data }) => {
     });
 
     const openBefore = new Map<Group, boolean>();
-    filter.addEventListener('input', () => {
+    const runFilter = (): void => {
       const q = filter.value.trim().toLowerCase();
+      let any = 0;
       for (const g of groups) {
         if (q && !openBefore.has(g)) openBefore.set(g, g.el.open);
         let shown = 0;
@@ -259,11 +261,21 @@ export const mountLayerPanel: UiMount = (root, { store, data }) => {
           r.el.hidden = !hit;
           if (hit) shown++;
         }
+        any += shown;
         g.el.hidden = shown === 0;
         if (q) g.el.open = shown > 0;
         else if (openBefore.has(g)) g.el.open = openBefore.get(g)!;
       }
       if (!q) openBefore.clear();
+      if (q && any === 0) list.after(none);
+      else none.remove();
+    };
+    filter.addEventListener('input', runFilter);
+    filter.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || !filter.value) return;
+      e.stopPropagation(); // the same key closes the detail panel; here it only clears the box
+      filter.value = '';
+      runFilter();
     });
     paintAll();
   }
@@ -284,10 +296,27 @@ export const mountLayerPanel: UiMount = (root, { store, data }) => {
     });
   }
 
+  /** "/" from anywhere but a text field opens the panel and puts the cursor in the filter box. */
+  const onSlash = (e: KeyboardEvent): void => {
+    if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
+    const t = e.target as HTMLElement | null;
+    if (t && typeof t.closest === 'function') {
+      const tag = t.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || t.isContentEditable || t.closest('[contenteditable]:not([contenteditable="false"])')) return;
+    }
+    const filter = body.querySelector<HTMLInputElement>('.lp-filter');
+    if (!filter) return;
+    e.preventDefault();
+    if (body.hidden) setCollapsed(false);
+    filter.focus();
+  };
+  document.addEventListener('keydown', onSlash);
+
   return () => {
     offStore();
     offStatus();
     offManifest?.();
+    document.removeEventListener('keydown', onSlash);
     container.remove();
   };
 };
